@@ -1,8 +1,8 @@
 #!/bin/bash
-# Profile multi-adapter implementations on H200 with Nsight Compute.
+# Profile multi-adapter implementations on A100 with Nsight Compute.
 # Usage:
 #   bash scripts/ice/multi_adapter_ncu.sh <impl> <out_prefix> [tokens] [adapters] [h_in] [h_out] [r_max] [mix] [pop]
-# Or with no arguments (or RUN_ALL=1): profiles all 6 implementations on selected workloads into results/h200_2026-11-12_multi_adapter/ncu/
+# Or with no arguments (or RUN_ALL=1): profiles all implementations on selected workloads.
 set -euo pipefail
 
 source scripts/ice/env.sh
@@ -39,9 +39,9 @@ launch__occupancy_limit_registers,launch__occupancy_limit_shared_mem \
 if [ $# -ge 2 ]; then
     profile_one "$@"
 else
-    OUT_DIR="results/h200_2026-11-12_multi_adapter/ncu"
+    OUT_DIR="${OUT_DIR:-results/rf2_multi_adapter/ncu-${SLURM_JOB_ID:-$$}}"
     mkdir -p "$OUT_DIR"
-    IMPLS=("rf1_ma" "rf1_ma_flat" "b1_ma_padded" "b3_ma" "b4_ma_copies" "b4_ma_shared")
+    IMPLS=("rf1_ma" "rf1_ma_flat" "rf2_ma" "rf2_ma_flat" "b1_ma_padded" "b3_ma" "b4_ma_copies" "b4_ma_shared")
 
     # Selected configs for NCU analysis:
     # 1. Decode: T=32, N=16, mostly_low

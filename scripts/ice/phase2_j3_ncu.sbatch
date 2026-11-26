@@ -4,7 +4,7 @@
 #SBATCH -N 1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=8
-#SBATCH --gres=gpu:h200:1
+#SBATCH --gres=gpu:a100:1
 #SBATCH --account=coc
 #SBATCH --qos=coc-ice
 #SBATCH --mem=64G
@@ -24,7 +24,7 @@ nvidia-smi
 
 python -c "import sys; print('Python version:', sys.version)"
 python -c "import torch, triton; print('PyTorch:', torch.__version__, 'CUDA:', torch.version.cuda, 'Triton:', triton.__version__)"
-python -c "import torch; dev = torch.cuda.get_device_name(); assert 'H200' in dev, f'Expected H200, got {dev}'; print('Device name:', dev)"
+python -c "import torch; dev = torch.cuda.get_device_name(); assert 'A100' in dev, f'Expected A100, got {dev}'; print('Device name:', dev)"
 
 COMMIT="${COMMIT:-$(git rev-parse HEAD)}"
 SNAP_DIR="$RF_ROOT/snap-$SLURM_JOB_ID"

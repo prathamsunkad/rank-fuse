@@ -1,6 +1,6 @@
 #!/bin/bash
 # Profile one implementation on one workload with Nsight Compute. Run inside a GPU job, e.g.
-#   salloc -p ice-gpu --gres=gpu:h200:1 -t 1:00:00 --cpus-per-task=8 --mem=64G
+#   salloc -p ice-gpu --gres=gpu:a100:1 -t 1:00:00 --cpus-per-task=8 --mem=64G
 #   bash scripts/ice/ncu_profile.sh rf1_fused 32 1 4096 4096 64
 #   for impl in b1_padded b3_vllm rf1_fused rf2_segment; do bash scripts/ice/ncu_profile.sh $impl 2048 1; done
 # Arguments: impl, num_requests, tokens_per_request, h_in, h_out, r_max, dist, dtype (defaults:

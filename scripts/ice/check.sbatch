@@ -1,7 +1,6 @@
 #!/bin/bash
 # First job on a new GPU type: report the node, check versions and internet access, run tests.
-#   sbatch scripts/ice/check.sbatch                          # H200 (headline GPU)
-#   sbatch --gres=gpu:h100:1 scripts/ice/check.sbatch        # fallback order: h100, then a100
+#   sbatch scripts/ice/check.sbatch                          # A100
 #
 # If ICE requires a charge account or QOS for your course, add `#SBATCH -A ...` / `#SBATCH -q ...`
 # here and in the other .sbatch files (`sacctmgr show assoc user=$USER format=account,qos%40`).
@@ -10,7 +9,7 @@
 #SBATCH -N 1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=8
-#SBATCH --gres=gpu:h200:1
+#SBATCH --gres=gpu:a100:1
 #SBATCH --mem=64G
 #SBATCH -t 00:45:00
 #SBATCH -o results/slurm-%x-%j.out

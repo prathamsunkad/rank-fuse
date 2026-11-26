@@ -45,9 +45,84 @@ from rankfuse.baselines.multi import (
 )
 from rankfuse.interface import MatryoshkaLoRA
 from rankfuse.kernels.rankfuse_ma import rf1_ma, rf1_ma_flat
+from rankfuse.kernels.rankfuse_rf2_ma import MultiAdapterPlan, rf2_ma, rf2_ma_flat
 from rankfuse.paging import AdapterPageManager, PagePool
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+
+
+@pytest.mark.parametrize("strategy", ["segment", "index", "bucketed", "ranges"])
+def test_rf2_multi_adapter_matches_reference(strategy):
+    h_in, h_out, r_max = 16, 16, 32
+    adapters = _make_adapters(2, r_max, h_in, h_out)
+    ids = torch.tensor([1] * 19 + [0] * 18 + [1, 0, 1], device=DEVICE, dtype=torch.int32)
+    ranks = torch.tensor(([0, 8, 32, 16, 32, 8, 1] * 6)[:len(ids)], device=DEVICE, dtype=torch.int32)
+    x = torch.randn(len(ids), h_in, device=DEVICE)
+    if strategy == "ranges":
+        order = torch.argsort(ranks, stable=True)
+        order = order[torch.argsort(ids[order], stable=True)]
+        x, ids, ranks = x[order].contiguous(), ids[order], ranks[order]
+    scales = torch.ones(r_max + 1, device=DEVICE)
+    scales[8] = 0.5
+    for adapter in adapters:
+        adapter.scale_per_rank = {8: 0.5}
+    a_pool = torch.stack([adapter.A_t for adapter in adapters])
+    b_pool = torch.stack([adapter.B for adapter in adapters])
+    pool, manager = _setup_paged_manager(adapters, r_max, h_in, h_out, num_frames=4)
+    manager.ensure_resident([0, 1], r_max)
+    manager.wait_for_copies()
+    plan = MultiAdapterPlan(ids, ranks, r_max, strategy)
+    reference = b0_ma(x, adapters, ids, ranks)
+    flat = rf2_ma_flat(x, a_pool, b_pool, ids, ranks, scales=scales, plan=plan)
+    paged = rf2_ma(x, pool, manager.page_table, ids, ranks, h_in=h_in, h_out=h_out,
+                   r_max=r_max, scales=scales, plan=plan)
+    assert torch.allclose(flat, reference, atol=3e-5, rtol=1e-5)
+    assert torch.equal(flat, paged)
+    initial = torch.randn_like(reference)
+    output = initial.clone()
+    rf2_ma_flat(x, a_pool, b_pool, ids, ranks, scales=scales, plan=plan, out=output, add=True)
+    assert torch.allclose(output, initial + reference, atol=3e-5, rtol=1e-5)
+
+
+def test_rf2_multi_adapter_plan_validation():
+    ids = torch.tensor([1, 0], device=DEVICE, dtype=torch.int32)
+    ranks = torch.tensor([8, 32], device=DEVICE, dtype=torch.int32)
+    with pytest.raises(ValueError, match="sorted"):
+        MultiAdapterPlan(ids, ranks, 32, "ranges")
+    with pytest.raises(ValueError, match="invalid"):
+        MultiAdapterPlan(ids, ranks, 16)
+
+
+def test_rf2_multi_adapter_empty_batch():
+    x = torch.empty((0, 16), device=DEVICE)
+    ids = torch.empty(0, dtype=torch.int32, device=DEVICE)
+    a = torch.empty((1, 32, 16), device=DEVICE)
+    scales = torch.ones(33, device=DEVICE)
+    plan = MultiAdapterPlan(ids, ids, 32)
+    assert rf2_ma_flat(x, a, a, ids, ids, scales=scales, plan=plan).shape == (0, 16)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA graphs require CUDA")
+def test_rf2_multi_adapter_graph_replay():
+    x = torch.randn(4, 16, device="cuda", dtype=torch.float16)
+    ids = torch.tensor([0, 1, 0, 1], device="cuda", dtype=torch.int32)
+    ranks = torch.tensor([8, 32, 8, 32], device="cuda", dtype=torch.int32)
+    a = torch.randn(2, 32, 16, device="cuda", dtype=x.dtype)
+    b = torch.randn(2, 32, 16, device="cuda", dtype=x.dtype)
+    scales = torch.ones(33, device="cuda")
+    plan = MultiAdapterPlan(ids, ranks, 32, "bucketed")
+    out = torch.empty(4, 16, device="cuda", dtype=x.dtype)
+    def run():
+        return rf2_ma_flat(x, a, b, ids, ranks, scales=scales, plan=plan, out=out, fp16_expand=True)
+    run()
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        run()
+    x.copy_(torch.randn_like(x))
+    ranks.copy_(torch.tensor([4, 24, 4, 24], device="cuda", dtype=torch.int32))
+    graph.replay()
+    adapters = [MatryoshkaLoRA(a[i], b[i]) for i in range(2)]
+    assert torch.allclose(out, b0_ma(x, adapters, ids, ranks), atol=0.1, rtol=0.02)
 
 
 def _make_adapters(

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Short GPU job: environment check, correctness tests, and a smoke benchmark. No real sweep.
-# Command-line flags override the #SBATCH lines below (e.g. --gres=gpu:A100:1 if H100s are busy).
+# Command-line flags override the #SBATCH lines below.
 # Output: results/slurm-test-<jobid>.out
 #SBATCH -J rankfuse-test
 #SBATCH --account=gts-smussmann3
@@ -8,7 +8,7 @@
 #SBATCH -N 1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=4
-#SBATCH --gres=gpu:V100:1
+#SBATCH --gres=gpu:A100:1
 #SBATCH --mem=16G
 #SBATCH -t 00:20:00
 #SBATCH -o results/slurm-test-%j.out

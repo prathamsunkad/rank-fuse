@@ -1,0 +1,6 @@
+# phase  tokens  adapters  rank_mix   popularity
+decode   32      16        mostly_low uniform
+decode   128     16        mostly_low uniform
+decode   128     64        mostly_low uniform
+prefill  1024    16        mostly_low uniform
+prefill  1024    16        all-64     uniform

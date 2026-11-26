@@ -133,13 +133,13 @@ adapters, caches); `scripts/ice/env.sh` sets every path and is sourced by every 
 git clone git@github.com:prathamsunkad/rank-fuse.git ~/scratch/rankfuse/rank-fuse
 cd ~/scratch/rankfuse/rank-fuse
 bash scripts/ice/setup_env.sh                      # once, on a login node (vLLM brings torch/triton)
-sbatch scripts/ice/check.sbatch                    # GPU, versions, internet, pytest on an H200
+sbatch scripts/ice/check.sbatch                    # GPU, versions, internet, pytest on an A100
 sbatch scripts/ice/sweep.sbatch                    # tests + Llama-3.1-8B decode sweep, graph timing
 sbatch --export=ALL,CONFIG=bench/configs/llama3_8b_prefill.yaml scripts/ice/sweep.sbatch
 python analysis/plot.py results/raw/*.csv --out results/decode.png
 ```
 
-Inside a GPU job (`salloc -p ice-gpu --gres=gpu:h200:1 -t 1:00:00 --cpus-per-task=8 --mem=64G`,
+Inside a GPU job (`salloc -p ice-gpu --gres=gpu:a100:1 -t 1:00:00 --cpus-per-task=8 --mem=64G`,
 then `source scripts/ice/env.sh`):
 
 ```bash

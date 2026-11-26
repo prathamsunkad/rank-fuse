@@ -1,4 +1,4 @@
-"""Measure pinned host-to-device (H2D) PCIe copy latency and bandwidth on H200.
+"""Measure pinned host-to-device (H2D) PCIe copy latency and bandwidth on A100.
 
 Measures:
   1. Single projection (4096 x 4096, fp16):
@@ -84,11 +84,11 @@ def main() -> None:
     args = p.parse_args()
 
     if not torch.cuda.is_available():
-        raise RuntimeError("h2d_timing requires CUDA (H200)")
+        raise RuntimeError("h2d_timing requires CUDA (A100)")
 
     device_name = torch.cuda.get_device_name()
-    if "H200" not in device_name:
-        raise RuntimeError(f"Expected H200, got: {device_name}")
+    if "A100" not in device_name:
+        raise RuntimeError(f"Expected A100, got: {device_name}")
 
     PAGE_BYTES_PROJ = 16 * (4096 + 4096) * 2  # 256 KB = 262,144 bytes
     ADAPTER_BYTES_PROJ = 64 * (4096 + 4096) * 2  # 1024 KB = 1,048,576 bytes

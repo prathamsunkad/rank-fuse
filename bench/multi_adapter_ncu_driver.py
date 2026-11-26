@@ -32,7 +32,9 @@ from rankfuse.baselines.multi import (
     prepare_b4_ma_shared,
 )
 from rankfuse.interface import MatryoshkaLoRA
-from rankfuse.kernels.rankfuse_ma import rf1_ma, rf1_ma_flat
+from rankfuse.multi_adapter_workloads import make_metadata
+from rankfuse.kernels.rankfuse_ma import _prepare_groups, rf1_ma, rf1_ma_flat
+from rankfuse.kernels.rankfuse_rf2_ma import MultiAdapterPlan, rf2_ma, rf2_ma_flat
 from rankfuse.paging import AdapterPageManager, PagePool
 from rankfuse.workloads import default_tiers
 
@@ -67,7 +69,10 @@ def generate_adapter_ids(tokens: int, adapters: int, popularity: str, rng: rando
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("impl", choices=["rf1_ma", "rf1_ma_flat", "b1_ma_padded", "b3_ma", "b4_ma_copies", "b4_ma_shared"])
+    p.add_argument("impl", choices=["rf1_ma", "rf1_ma_flat", "rf2_ma", "rf2_ma_flat", "b1_ma_padded", "b3_ma", "b4_ma_copies", "b4_ma_shared"])
+    p.add_argument("--rf2-strategy", choices=["segment", "index", "bucketed", "ranges"], default="bucketed")
+    p.add_argument("--phase", choices=["decode", "prefill"], default="decode")
+    p.add_argument("--seed", type=int, default=42)
     p.add_argument("tokens", type=int, nargs="?", default=32)
     p.add_argument("adapters", type=int, nargs="?", default=16)
     p.add_argument("h_in", type=int, nargs="?", default=4096)
@@ -81,8 +86,8 @@ def main() -> None:
         raise RuntimeError("multi_adapter_ncu_driver requires CUDA")
 
     device_name = torch.cuda.get_device_name()
-    if "H200" not in device_name:
-        raise RuntimeError(f"Expected H200, got: {device_name}")
+    if "A100" not in device_name:
+        raise RuntimeError(f"Expected A100, got: {device_name}")
 
     tokens = args.tokens
     adapters_n = args.adapters
@@ -91,8 +96,7 @@ def main() -> None:
     r_max = args.r_max
     dtype = torch.float16
 
-    rng = random.Random(42)
-    torch_gen = torch.Generator(device="cpu").manual_seed(42)
+    torch_gen = torch.Generator(device="cpu").manual_seed(args.seed)
 
     # Generate adapters (scaled so outputs are O(1))
     adapters = []
@@ -108,36 +112,52 @@ def main() -> None:
     scales = torch.ones(r_max + 1, dtype=torch.float32, device="cuda")
 
     # Generate batch
-    x = torch.randn(tokens, h_in, dtype=dtype, device="cuda", generator=torch.Generator(device="cuda").manual_seed(0))
-    token_ranks = generate_ranks(tokens, args.mix, r_max, rng).cuda()
-    adapter_ids = generate_adapter_ids(tokens, adapters_n, args.pop, rng).cuda()
+    token_ranks, adapter_ids, workload_seed = make_metadata(args.phase, tokens, adapters_n, args.mix, args.pop, r_max, args.seed)
+    x = torch.randn(tokens, h_in, dtype=dtype, device="cuda", generator=torch.Generator(device="cuda").manual_seed(workload_seed))
+    token_ranks, adapter_ids = token_ranks.cuda(), adapter_ids.cuda()
 
     # Sort tokens by adapter_ids
     sort_idx = torch.argsort(adapter_ids)
     x = x[sort_idx].contiguous()
     adapter_ids = adapter_ids[sort_idx].contiguous()
     token_ranks = token_ranks[sort_idx].contiguous()
+    if args.rf2_strategy == "ranges":
+        order = torch.argsort(token_ranks, stable=True)
+        order = order[torch.argsort(adapter_ids[order], stable=True)]
+        x, adapter_ids, token_ranks = x[order].contiguous(), adapter_ids[order].contiguous(), token_ranks[order].contiguous()
 
     out_buf = torch.zeros(tokens, h_out, dtype=dtype, device="cuda")
+    group_starts, group_lens, group_ids, group_limits = _prepare_groups(
+        adapter_ids, token_ranks, r_max, tokens, None, None, None, x.device
+    )
 
     # Pre-build per-step metadata
-    if args.impl == "rf1_ma":
-        num_frames = adapters_n * 4
+    if args.impl in {"rf1_ma", "rf2_ma"}:
+        num_frames = adapters_n * ((r_max + 15) // 16)
         page_pool = PagePool(num_frames=num_frames, h_in=h_in, h_out=h_out, dtype=dtype, device="cuda")
         page_mgr = AdapterPageManager(page_pool, page_rank=16, max_adapters=adapters_n, r_max=r_max)
         for idx, item in enumerate(adapters):
             page_mgr.register(idx, item.A_t.cpu(), item.B.cpu())
         page_mgr.ensure_resident(list(range(adapters_n)), r_max)
         page_mgr.wait_for_copies()
-        fn = lambda: rf1_ma(
-            x, page_pool.frames, page_mgr.page_table, adapter_ids, token_ranks,
-            h_in=h_in, h_out=h_out, r_max=r_max, scales=scales, out=out_buf
-        )
+        if args.impl == "rf2_ma":
+            plan = MultiAdapterPlan(adapter_ids, token_ranks, r_max, args.rf2_strategy)
+            fn = lambda: rf2_ma(x, page_pool.frames, page_mgr.page_table, adapter_ids, token_ranks,
+                                h_in=h_in, h_out=h_out, r_max=r_max, scales=scales, out=out_buf, plan=plan)
+        else:
+            fn = lambda: rf1_ma(x, page_pool.frames, page_mgr.page_table, group_ids, token_ranks,
+                                h_in=h_in, h_out=h_out, r_max=r_max, scales=scales, out=out_buf,
+                                group_starts=group_starts, group_lens=group_lens, group_rank_limit=group_limits)
     elif args.impl == "rf1_ma_flat":
         fn = lambda: rf1_ma_flat(
-            x, a_pool, b_pool, adapter_ids, token_ranks,
-            scales=scales, out=out_buf
+            x, a_pool, b_pool, group_ids, token_ranks,
+            scales=scales, out=out_buf, group_starts=group_starts,
+            group_lens=group_lens, group_rank_limit=group_limits
         )
+    elif args.impl == "rf2_ma_flat":
+        plan = MultiAdapterPlan(adapter_ids, token_ranks, r_max, args.rf2_strategy)
+        fn = lambda: rf2_ma_flat(x, a_pool, b_pool, adapter_ids, token_ranks,
+                                 scales=scales, out=out_buf, plan=plan)
     elif args.impl == "b1_ma_padded":
         prep_b1 = prepare_b1_ma_padded(x, adapters, adapter_ids, token_ranks)
         fn = lambda: b1_ma_padded(
@@ -176,7 +196,7 @@ def main() -> None:
     torch.cuda.synchronize()
     torch.cuda.cudart().cudaProfilerStop()
 
-    print(f"Profiled {args.impl}: {tokens} tokens, {adapters_n} adapters, {h_in}x{h_out}, r_max {r_max}, {args.mix}, {args.pop}", flush=True)
+    print(f"Profiled {args.impl}: phase={args.phase}, tokens={tokens}, adapters={adapters_n}, {h_in}x{h_out}, r_max={r_max}, mix={args.mix}, popularity={args.pop}, seed={args.seed}, workload_seed={workload_seed}, strategy={args.rf2_strategy}", flush=True)
 
 
 if __name__ == "__main__":

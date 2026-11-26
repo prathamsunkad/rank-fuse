@@ -4,11 +4,11 @@
 #SBATCH -N 1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=8
-#SBATCH --gres=gpu:h200:1
+#SBATCH --gres=gpu:a100:1
 #SBATCH --account=coc
 #SBATCH --qos=coc-ice
 #SBATCH --mem=64G
-#SBATCH -t 01:00:00
+#SBATCH -t 04:00:00
 #SBATCH -o results/slurm-%x-%j.out
 
 set -euo pipefail
@@ -17,14 +17,13 @@ source scripts/ice/env.sh
 module load cuda
 
 mkdir -p results
-mkdir -p results/h200_2026-11-12_multi_adapter/ncu
 
 echo "=== System & GPU Info ==="
 nvidia-smi
 
 python -c "import sys; print('Python version:', sys.version)"
 python -c "import torch, triton; print('PyTorch:', torch.__version__, 'CUDA:', torch.version.cuda, 'Triton:', triton.__version__)"
-python -c "import torch; dev = torch.cuda.get_device_name(); assert 'H200' in dev, f'Expected H200, got {dev}'; print('Device name:', dev)"
+python -c "import torch; dev = torch.cuda.get_device_name(); assert 'A100' in dev, f'Expected A100, got {dev}'; print('Device name:', dev)"
 
 COMMIT="${COMMIT:-$(git rev-parse HEAD)}"
 SNAP_DIR="$RF_ROOT/snap-$SLURM_JOB_ID"
@@ -40,8 +39,11 @@ export PYTHONPATH="$SNAP_DIR:${PYTHONPATH:-}"
 
 python -c "import rankfuse; print('Snapshot commit:', '$COMMIT'); print('rankfuse file:', rankfuse.__file__); assert 'snap-' + '$SLURM_JOB_ID' in str(rankfuse.__file__), f'{rankfuse.__file__} not inside snap-$SLURM_JOB_ID'"
 
-IMPL="${IMPL:-rf1_ma}"
-OUT_DIR="$SLURM_SUBMIT_DIR/results/h200_2026-11-12_multi_adapter/ncu"
+IMPL="${IMPL:-rf2_ma}"
+RF2_STRATEGY="${RF2_STRATEGY:-bucketed}"
+SEED="${SEED:-42}"
+CASE_FILE="${CASE_FILE:-bench/configs/multi_adapter_ncu_cases.txt}"
+OUT_DIR="${OUT_DIR:-$SLURM_SUBMIT_DIR/results/rf2_multi_adapter/ncu-${SLURM_JOB_ID}}"
 mkdir -p "$OUT_DIR"
 
 profile_one() {
@@ -72,9 +74,12 @@ launch__occupancy_limit_registers,launch__occupancy_limit_shared_mem \
 
 export RF_FP16_EXPAND=1
 
-echo "=== Running NCU for $IMPL on target configs (t32-n16, t128-n16, t128-n64) ==="
-profile_one "$IMPL" "${OUT_DIR}/${IMPL}-t32-n16" 32 16 4096 4096 64 mostly_low uniform
-profile_one "$IMPL" "${OUT_DIR}/${IMPL}-t128-n16" 128 16 4096 4096 64 mostly_low uniform
-profile_one "$IMPL" "${OUT_DIR}/${IMPL}-t128-n64" 128 64 4096 4096 64 mostly_low uniform
+echo "=== Running NCU for $IMPL: cases=$CASE_FILE, strategy=$RF2_STRATEGY, seed=$SEED ==="
+while read -r PHASE TOKENS ADAPTERS MIX POP; do
+    [[ -z "$PHASE" || "$PHASE" == \#* ]] && continue
+    NAME="${IMPL}-${PHASE}-t${TOKENS}-n${ADAPTERS}-${MIX}-${POP}-${RF2_STRATEGY}"
+    profile_one "$IMPL" "${OUT_DIR}/${NAME}" "$TOKENS" "$ADAPTERS" 4096 4096 64 "$MIX" "$POP" \
+        --phase "$PHASE" --seed "$SEED" --rf2-strategy "$RF2_STRATEGY"
+done < "$CASE_FILE"
 
 echo "=== NCU Job Complete for $IMPL ==="

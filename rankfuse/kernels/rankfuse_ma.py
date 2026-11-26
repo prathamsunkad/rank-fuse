@@ -579,6 +579,7 @@ def rf1_ma_flat(
     split_k: int | None = None,
     max_tiles: int = DEFAULT_MAX_TILES,
     fp16_expand: bool | None = None,
+    _rank_width: int | None = None,
 ) -> torch.Tensor:
     """Flat multi-adapter RF1 kernel with split-K shrink and expand."""
     if not (x.is_cuda or os.environ.get("TRITON_INTERPRET") == "1"):
@@ -616,6 +617,10 @@ def rf1_ma_flat(
     widest = max(sizes)
     BN = 16 if widest <= 16 else (32 if widest <= 32 else (64 if widest <= 64 else 128))
     r_pad = max(16, triton.next_power_of_2(max(r_max, 1)))
+    if _rank_width is not None:
+        if _rank_width < 16 or _rank_width > r_pad or _rank_width & (_rank_width - 1):
+            raise ValueError("invalid rank width")
+        r_pad = _rank_width
 
     # Build group metadata and tile table
     starts, lens, adapters, limits = _prepare_groups(
@@ -708,6 +713,7 @@ def rf1_ma(
     split_k: int | None = None,
     max_tiles: int = DEFAULT_MAX_TILES,
     fp16_expand: bool | None = None,
+    _rank_width: int | None = None,
 ) -> torch.Tensor:
     """Prefix-paged multi-adapter RF1 kernel with frame addressing."""
     if hasattr(pool, "frames"):
@@ -742,6 +748,10 @@ def rf1_ma(
     BH = 16 if h_in <= 16 else (32 if h_in <= 32 else (64 if h_in <= 64 else 128))
     BN = 16 if widest <= 16 else (32 if widest <= 32 else (64 if widest <= 64 else 128))
     r_pad = max(16, triton.next_power_of_2(max(r_max, 1)))
+    if _rank_width is not None:
+        if _rank_width < 16 or _rank_width > r_pad or _rank_width & (_rank_width - 1):
+            raise ValueError("invalid rank width")
+        r_pad = _rank_width
 
     # Frame B column start (h_in if combined frame, else 0)
     b_start = h_in if frame_width >= h_in + h_out else 0

@@ -5,7 +5,7 @@
 #SBATCH -N 1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=8
-#SBATCH --gres=gpu:h200:1
+#SBATCH --gres=gpu:a100:1
 #SBATCH --account=coc
 #SBATCH --qos=coc-ice
 #SBATCH --mem=64G
@@ -15,4 +15,4 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 source scripts/ice/env.sh
-python -m pytest -q tests/test_multi_adapter.py tests/test_paging.py
+python -m pytest -q tests/test_multi_adapter.py tests/test_multi_adapter_workloads.py tests/test_paging.py

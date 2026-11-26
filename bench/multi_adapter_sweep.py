@@ -1,4 +1,4 @@
-"""Multi-adapter sweep benchmark for H200.
+"""Multi-adapter sweep benchmark for A100.
 
 Measures:
   - rf1_ma
@@ -41,7 +41,9 @@ from rankfuse.baselines.multi import (
     prepare_b4_ma_shared,
 )
 from rankfuse.interface import MatryoshkaLoRA
-from rankfuse.kernels.rankfuse_ma import rf1_ma, rf1_ma_flat
+from rankfuse.multi_adapter_workloads import make_metadata
+from rankfuse.kernels.rankfuse_ma import _prepare_groups, rf1_ma, rf1_ma_flat
+from rankfuse.kernels.rankfuse_rf2_ma import MultiAdapterPlan, rf2_ma, rf2_ma_flat
 from rankfuse.paging import AdapterPageManager, PagePool
 from rankfuse.workloads import default_tiers
 
@@ -116,7 +118,8 @@ def compute_rows_read(
     r_max: int = 64,
 ) -> tuple[int, int]:
     """Return (rows_read, ideal_rows_read)."""
-    # Ideal: each active adapter reads only its max active rank once
+    # This is a logical row estimate, not measured memory traffic.
+    # Ideal: each active adapter reads only its max active rank once.
     unique_adapters = torch.unique(adapter_ids).tolist()
     ideal = 0
     for a in unique_adapters:
@@ -124,7 +127,10 @@ def compute_rows_read(
         if mask.any():
             ideal += int(token_ranks[mask].max())
 
-    if impl in {"rf1_ma_flat", "b1_ma_padded"}:
+    if impl in {"rf2_ma", "rf2_ma_flat"}:
+        # Actual traffic depends on tile/bucket reuse; do not report RF1's estimate.
+        actual = -1
+    elif impl in {"rf1_ma_flat", "b1_ma_padded"}:
         actual = ideal
     elif impl == "rf1_ma":
         # Paged in 16-row pages
@@ -199,17 +205,18 @@ def main() -> None:
     parser.add_argument("--time-budget-min", type=float, default=200.0, help="Clean wall-time budget in minutes")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--replays", type=int, default=200)
+    parser.add_argument("--rf2-strategy", choices=["segment", "index", "bucketed", "ranges"], default="bucketed")
     args = parser.parse_args()
 
     max_wall_time_sec = args.time_budget_min * 60.0
     adapter_counts = [int(x.strip()) for x in args.n_adapters.split(",") if x.strip()]
 
     if not torch.cuda.is_available():
-        raise RuntimeError("Multi-adapter sweep requires CUDA (H200)")
+        raise RuntimeError("Multi-adapter sweep requires CUDA (A100)")
 
     device_name = torch.cuda.get_device_name()
-    if "H200" not in device_name:
-        raise RuntimeError(f"Expected H200, got: {device_name}")
+    if "A100" not in device_name:
+        raise RuntimeError(f"Expected A100, got: {device_name}")
 
     start_time = time.time()
     rng = random.Random(args.seed)
@@ -298,8 +305,8 @@ def main() -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     fieldnames = [
-        "config_idx", "phase", "tokens", "adapters", "tpr", "rank_mix", "popularity",
-        "impl", "status", "error", "correctness", "max_abs_diff", "rel_max_diff", "rel_l2_diff",
+        "config_idx", "phase", "tokens", "adapters", "tpr", "rank_mix", "popularity", "workload_seed",
+        "impl", "rf2_strategy", "prepare_us", "status", "error", "correctness", "max_abs_diff", "rel_max_diff", "rel_l2_diff",
         "median_us", "p5_us", "p95_us", "rows_read", "ideal_rows_read",
         "gpu", "torch_version", "triton_version", "vllm_version", "git_commit"
     ]
@@ -308,13 +315,13 @@ def main() -> None:
     write_header = not out_path.exists() or out_path.stat().st_size == 0
     csv_file = out_path.open("a", newline="")
     if write_header:
-        csv_file.write(f"# args: phase={args.phase}, n_adapters={args.n_adapters}, time_budget_min={args.time_budget_min}, replays={args.replays}, seed={args.seed}\n")
+        csv_file.write(f"# args: phase={args.phase}, n_adapters={args.n_adapters}, time_budget_min={args.time_budget_min}, replays={args.replays}, seed={args.seed}, rf2_strategy={args.rf2_strategy}\n")
     writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
     if write_header:
         writer.writeheader()
         csv_file.flush()
 
-    impl_names = ["rf1_ma", "rf1_ma_flat", "b1_ma_padded", "b3_ma", "b4_ma_copies", "b4_ma_shared"]
+    impl_names = ["rf1_ma", "rf1_ma_flat", "rf2_ma", "rf2_ma_flat", "b1_ma_padded", "b3_ma", "b4_ma_copies", "b4_ma_shared"]
     print(f"Starting sweep of {len(configs)} configs x {len(impl_names)} implementations on {device_name} (phase={args.phase}, n_adapters={args.n_adapters}, budget={args.time_budget_min}m)...", flush=True)
 
     for cfg_idx, cfg in enumerate(configs):
@@ -331,15 +338,20 @@ def main() -> None:
         phase = cfg["phase"]
 
         # Create batch inputs
-        x = torch.randn(tokens, H_IN, dtype=DTYPE, device="cuda", generator=torch.Generator(device="cuda").manual_seed(cfg_idx))
-        token_ranks = generate_ranks(tokens, mix, R_MAX, rng=rng).cuda()
-        adapter_ids = generate_adapter_ids(tokens, adapters_n, pop, tpr, rng=rng).cuda()
+        token_ranks, adapter_ids, workload_seed = make_metadata(phase, tokens, adapters_n, mix, pop, R_MAX, args.seed)
+        x = torch.randn(tokens, H_IN, dtype=DTYPE, device="cuda", generator=torch.Generator(device="cuda").manual_seed(workload_seed))
+        token_ranks, adapter_ids = token_ranks.cuda(), adapter_ids.cuda()
 
         # Sort tokens by adapter_ids so groups are contiguous
         sort_idx = torch.argsort(adapter_ids)
         x = x[sort_idx].contiguous()
         adapter_ids = adapter_ids[sort_idx].contiguous()
         token_ranks = token_ranks[sort_idx].contiguous()
+        if args.rf2_strategy == "ranges":
+            # Stable rank sort followed by adapter sort yields (adapter, rank) order.
+            order = torch.argsort(token_ranks, stable=True)
+            order = order[torch.argsort(adapter_ids[order], stable=True)]
+            x, adapter_ids, token_ranks = x[order].contiguous(), adapter_ids[order].contiguous(), token_ranks[order].contiguous()
 
         adapters_subset = all_adapters[:adapters_n]
         a_pool_sub = a_pool_all[:, :adapters_n].contiguous()
@@ -366,6 +378,14 @@ def main() -> None:
         prep_b3 = prepare_b3_ma(x, adapters_subset, adapter_ids, token_ranks)
         prep_b4_c = prepare_b4_ma_copies(x, adapters_subset, adapter_ids, token_ranks)
         prep_b4_s = prepare_b4_ma_shared(x, adapters_subset, token_ranks)
+        group_starts, group_lens, group_ids, group_limits = _prepare_groups(
+            adapter_ids, token_ranks, R_MAX, tokens, None, None, None, x.device
+        )
+        torch.cuda.synchronize()
+        plan_start = time.perf_counter()
+        rf2_plan = MultiAdapterPlan(adapter_ids, token_ranks, R_MAX, args.rf2_strategy)
+        torch.cuda.synchronize()
+        rf2_prepare_us = (time.perf_counter() - plan_start) * 1e6
 
         for impl in impl_names:
             status = "OK"
@@ -382,13 +402,25 @@ def main() -> None:
                 # 1. Define call closure
                 if impl == "rf1_ma":
                     fn = lambda: rf1_ma(
-                        x, page_pool.frames, page_mgr.page_table, adapter_ids, token_ranks,
-                        h_in=H_IN, h_out=H_OUT, r_max=R_MAX, scales=scales, out=out_buf
+                        x, page_pool.frames, page_mgr.page_table, group_ids, token_ranks,
+                        h_in=H_IN, h_out=H_OUT, r_max=R_MAX, scales=scales, out=out_buf,
+                        group_starts=group_starts, group_lens=group_lens, group_rank_limit=group_limits
                     )
                 elif impl == "rf1_ma_flat":
                     fn = lambda: rf1_ma_flat(
+                        x, a_pool_sub, b_pool_sub, group_ids, token_ranks,
+                        scales=scales, out=out_buf, group_starts=group_starts,
+                        group_lens=group_lens, group_rank_limit=group_limits
+                    )
+                elif impl == "rf2_ma":
+                    fn = lambda: rf2_ma(
+                        x, page_pool.frames, page_mgr.page_table, adapter_ids, token_ranks,
+                        h_in=H_IN, h_out=H_OUT, r_max=R_MAX, scales=scales, out=out_buf, plan=rf2_plan
+                    )
+                elif impl == "rf2_ma_flat":
+                    fn = lambda: rf2_ma_flat(
                         x, a_pool_sub, b_pool_sub, adapter_ids, token_ranks,
-                        scales=scales, out=out_buf
+                        scales=scales, out=out_buf, plan=rf2_plan
                     )
                 elif impl == "b1_ma_padded":
                     fn = lambda: b1_ma_padded(
@@ -447,7 +479,10 @@ def main() -> None:
                 "tpr": tpr,
                 "rank_mix": mix,
                 "popularity": pop,
+                "workload_seed": workload_seed,
                 "impl": impl,
+                "rf2_strategy": args.rf2_strategy if impl.startswith("rf2_ma") else "",
+                "prepare_us": round(rf2_prepare_us, 2) if impl.startswith("rf2_ma") else "",
                 "status": status,
                 "error": err_msg,
                 "correctness": corr_status,
