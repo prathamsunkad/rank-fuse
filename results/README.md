@@ -19,6 +19,7 @@ Code names in older folders: `rf1_fused` was in `rankfuse/kernels/rankfuse_fused
 | [a100_2026-11-06/](a100_2026-11-06/SUMMARY.md) | After per-width tuning: `rf2_ranges`, tables by r_max (`BY_RMAX.md`, with speedups), raw µs (`RAW.md`, `raw_medians.csv`), RF1 ablation |
 | [a100_2026-11-15/](a100_2026-11-15/SUMMARY.md) | **Final.** Loop-expand retune: `rf2_ranges` as the main kernel, tables by r_max, raw µs, every workload vs 6 Nov (`COMPARE_NOV06.md`) |
 | [a100_2026-11-27_mixed/](a100_2026-11-27_mixed/SUMMARY.md) | Mixed (chunked-prefill) steps, single adapter: the four step types of `rf2_mixed.yaml`, same environment as 15 Nov, cross-checked against Pratham's ICE run |
+| [PRESENTATION_TABLES.md](PRESENTATION_TABLES.md) | Final presentation: B1 vs B3, B1 vs RF1, RF1 vs RF2 (15 Nov curated, 27 Nov mixed, Pratham's B3 run), with every workload in an appendix; `python analysis/presentation_tables.py` |
 | `slides/` | H200 tables formatted for slides |
 | `raw/` | Raw sweep CSVs (not in git) |
 
