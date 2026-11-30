@@ -1,18 +1,18 @@
 #!/bin/bash
 #SBATCH -J rf-p2-sweep
-#SBATCH -p ice-gpu
 #SBATCH -N 1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=8
 #SBATCH --gres=gpu:a100:1
-#SBATCH --account=coc
-#SBATCH --qos=coc-ice
+#SBATCH --account=gts-smussmann3-paid
+#SBATCH --qos=inferno
 #SBATCH --mem=64G
 #SBATCH -t 06:00:00
 #SBATCH -o results/slurm-%x-%j.out
 
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
+export RF_ENV="${RF_ENV:-$HOME/scratch/envs/rankfuse}"   # Phoenix env (env.sh defaults to the ICE layout)
 source scripts/ice/env.sh
 
 mkdir -p results
