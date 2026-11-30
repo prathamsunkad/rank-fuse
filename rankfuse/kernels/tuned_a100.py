@@ -1,6 +1,6 @@
 """Launch settings tuned by bench/tune_blocks.py on NVIDIA A100 80GB PCIe (commit afc6600).
 
-Keys: (width, token range), ranges from rankfuse_fused.TOKEN_RANGES. Missing entries use the
+Keys: (width, token range), ranges from splitk.TOKEN_RANGES. Missing entries use the
 default rules. Set RANKFUSE_TUNED=0 to ignore this table."""
 
 # width 16, range 1 ([256, 1024] tokens): 1.082x over default

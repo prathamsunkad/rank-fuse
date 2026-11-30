@@ -3,7 +3,7 @@
     host     order = argsort(token_ranks, stable), a list of token positions in rank order. The
              tokens themselves stay in batch order; a serving engine builds the list once per step
              and reuses it in every layer (vLLM already sorts tokens by adapter this way).
-    kernels  rf1_fused's kernels (rankfuse_fused.py, section 8) with INDEXED and RANK_SKIP: block m
+    kernels  the split-K kernels (splitk.py, section 2) with INDEXED and RANK_SKIP: block m
              takes positions m*BM.. of the order, runs at the bucket of its maximum rank, and writes
              each token's result to its own row.
 
@@ -16,15 +16,20 @@ control for skipping. The sort's time is reported separately (run_sweep's prepar
 import torch
 
 from rankfuse.interface import MatryoshkaLoRA, register
-from rankfuse.kernels import rankfuse_fused as rf
+from rankfuse.kernels import splitk as rf
 from rankfuse.kernels._common import check_layout, prepare_rank_order
 
 
 def rf2_index(x, A_t, B, token_ranks, r_limit, order=None, out=None, add=False, scale_table=None, slice_sizes=None,
               full_width=False):
-    """Sorted-index RF2 for one adapter or several output slices: out (+)= delta."""
-    return rf.rankfuse_lora(x, A_t, B, token_ranks, out=out, add=add, r_limit=r_limit, scale_table=scale_table,
-                            slice_sizes=slice_sizes, rank_sort=True, order=order, rank_skip=True, full_width=full_width)
+    """Sorted-index RF2 for one adapter or several output slices: out (+)= delta. order: a rank-sorted
+    token order built once per step (default: argsort here). full_width: the control."""
+    c = rf.check_call(x, A_t, B, token_ranks, out=out, add=add, slice_sizes=slice_sizes, r_limit=r_limit)
+    if c.empty:
+        return c.out
+    index = (order if order is not None else torch.argsort(token_ranks, stable=True)).to(torch.int32)
+    return rf.launch(x, c.A_t, c.B, token_ranks, c.out, add, c.sizes, c.r_limit, c.width, scale_table,
+                     rank_skip=True, force_rank=c.r_limit if full_width else 0, index=index)
 
 
 @register("rf2_index", requires_cuda=True, prepare=prepare_rank_order)

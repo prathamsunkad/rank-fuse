@@ -70,7 +70,7 @@ batch's width, so `kernel` vs `kernel_fw` is the effect of skipping alone.
 
 ## The shared kernel
 RF1 and every split-K RF2 variant launch the same two kernels through `splitk_pass`
-(`rankfuse/kernels/rankfuse_fused.py`), so these optimizations are identical across them:
+(`rankfuse/kernels/splitk.py`), so these optimizations are identical across them:
 
 | Optimization | What it does |
 |---|---|
@@ -132,7 +132,7 @@ RF1 and every split-K RF2 variant launch the same two kernels through `splitk_pa
 
 ## Per-width launch settings (tuning)
 Block size, warps and tile settings are looked up per **(width, token count range)** in one table,
-`rankfuse_fused._config`, filled from `rankfuse/kernels/tuned_a100.py` on the GPU it was tuned on
+`splitk._config`, filled from `rankfuse/kernels/tuned_a100.py` on the GPU it was tuned on
 (`RANKFUSE_TUNED=0` turns it off for before/after runs). `bench/tune_blocks.py` builds it:
 
 * **Inputs:** single-rank batches (every token at width W) at 256, 1024, 2048 and 8192 tokens,
@@ -169,7 +169,7 @@ orders requests in its batch. Whether vLLM can do either is unverified and left 
 | Change or sweep | Why it's needed |
 |---|---|
 | `rf2_index` restored | Without it, results only cover the physically sorted assumption. `rf2_index` vs `rf2_segment` on sorted input isolates the index cost, the price of the weaker assumption |
-| Paired flush timing | Small-batch repeats differed by up to 6.4%, about the size of the overhead being measured (6–8%). Timing the L2 flush right before each repetition cut that to 2.5% (`bench/flush_timing_check.py`), so small-batch overhead numbers are defensible |
+| Paired flush timing | Small-batch repeats differed by up to 6.4%, about the size of the overhead being measured (6–8%). Timing the L2 flush right before each repetition cut that to 2.5% (measured by `bench/flush_timing_check.py`, since removed), so small-batch overhead numbers are defensible |
 | `zipf_1`, `zipf_2` mixes | Existing mixes are uniform-like or exact two-rank splits (`low_frac`). Traffic skewed to low ranks with a long tail of high ranks sits between them, and is where RF1 pays full width for little reason |
 | `rf2_overhead.yaml` | States what RF2 costs when it can't skip (1–128 tokens and single-rank batches), so the report can say where RF2 doesn't help, with a number |
 | `rf2_skew.yaml` | The search for wins: r_max 256, low-rank-heavy mixes, both orders and both assumptions, with all-low and all-high rows bounding each size |
