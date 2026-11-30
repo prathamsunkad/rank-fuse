@@ -11,6 +11,7 @@ Start here.
 | [a100_2026-11-05/](a100_2026-11-05/SUMMARY.md) | RF2 on controlled mixes at r_max 64/128/256, overhead, the two assumptions, kernel diagnostics |
 | [a100_2026-11-06/](a100_2026-11-06/SUMMARY.md) | After per-width tuning: `rf2_ranges`, tables by r_max (`BY_RMAX.md`, with speedups), raw µs (`RAW.md`, `raw_medians.csv`), RF1 ablation |
 | [a100_2026-11-15/](a100_2026-11-15/SUMMARY.md) | **Final.** Loop-expand retune: `rf2_ranges` as the main kernel, tables by r_max, raw µs, every workload vs 6 Nov (`COMPARE_NOV06.md`) |
+| [a100_2026-11-27_mixed/](a100_2026-11-27_mixed/SUMMARY.md) | Mixed (chunked-prefill) steps, single adapter: the four step types of `rf2_mixed.yaml`, same environment as 15 Nov, cross-checked against Pratham's ICE run |
 | `slides/` | H200 tables formatted for slides |
 | `raw/` | Raw sweep CSVs (not in git) |
 
@@ -26,3 +27,12 @@ Start here.
   segment and bucketed were tried and not kept (see the 15 Nov summary).
 * Not counted: host time to build the plan. Per-bucket launches under CUDA graphs need one graph
   per bucket layout.
+
+## Mixed (chunked-prefill) steps (27 Nov)
+
+* `rf2_ranges` beats B1 in 150 of 176 mixed decode + prefill steps, 1.64× geomean: 1.66–1.96× by
+  step type at r_max 128 (no losses), 1.33–1.69× at 256. All 24 losses are at r_max 256 with every
+  prompt at full rank (0.92× there); with prompts on the decodes' mix it is 1.98×.
+* On unsorted rows at r_max 256, RF1 loses most mixed steps to B1 and `rf2_index` breaks even.
+* Pratham's ICE run of the same grid matches within 1% per kernel, with the same win / loss call
+  for `rf2_ranges` on every workload.
