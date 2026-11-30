@@ -149,8 +149,9 @@ def compute_rows_read(
                 active_pairs.add((int(adapter_ids[i]), r))
         actual = len(active_pairs) * r_max
     elif impl in {"b4_ma_copies", "b4_ma_shared"}:
-        # S-LoRA BGMV: each token gathers its rank rows
-        actual = int(token_ranks.sum().item())
+        # Copies round ranks up to eight; shared expands at full width.
+        # Cache reuse and both projections make a single row estimate misleading.
+        actual = -1
     else:
         actual = ideal
     return actual, ideal
@@ -206,10 +207,13 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--replays", type=int, default=200)
     parser.add_argument("--rf2-strategy", choices=["segment", "index", "bucketed", "ranges"], default="bucketed")
+    parser.add_argument("--smoke", action="store_true", help="Run a small decode/prefill validation grid")
     args = parser.parse_args()
 
     max_wall_time_sec = args.time_budget_min * 60.0
     adapter_counts = [int(x.strip()) for x in args.n_adapters.split(",") if x.strip()]
+    if not adapter_counts or min(adapter_counts) < 1 or max(adapter_counts) > 256:
+        raise ValueError("adapter counts must be between 1 and 256")
 
     if not torch.cuda.is_available():
         raise RuntimeError("Multi-adapter sweep requires CUDA (A100)")
@@ -238,7 +242,7 @@ def main() -> None:
 
     # Pre-generate adapters for max adapter count (256)
     # Scaled like real adapters (A ~ N(0, 1/h_in), B ~ N(0, 1/r_max)) so outputs are O(1)
-    MAX_ADAPTERS = 256
+    MAX_ADAPTERS = max(adapter_counts)
     print(f"Allocating {MAX_ADAPTERS} adapters of shape {R_MAX}x{H_IN} and {R_MAX}x{H_OUT} (fp16, scaled)...", flush=True)
     all_adapters = []
     std_a = 1.0 / math.sqrt(H_IN)
@@ -267,6 +271,9 @@ def main() -> None:
     prefill_tokens = [1024, 8192]
     rank_mixes = ["all-8", "all-64", "mostly_low", "uniform"]
     popularities = ["uniform", "zipf"]
+    if args.smoke:
+        decode_tokens, prefill_tokens = [32], [1024]
+        rank_mixes, popularities = ["mostly_low", "all-64"], ["uniform"]
 
     configs = []
     # 1. Decode configs

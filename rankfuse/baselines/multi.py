@@ -5,7 +5,7 @@ Provides:
 - b1_ma: existing PyTorch baseline
 - b1_ma_padded: real per-adapter padded baseline (no per-token weight gathers)
 - b3_ma: vLLM's LoRA kernels with duplicate padded copy per (adapter, rank)
-- b4_ma_copies: S-LoRA BGMV kernel with duplicate unpadded copy per (adapter, rank)
+- b4_ma_copies: S-LoRA BGMV kernel with one rank-rounded copy per (adapter, rank)
 - b4_ma_shared: S-LoRA BGMV kernel with one shared copy per adapter
 """
 
@@ -259,9 +259,12 @@ def prepare_b1_ma_padded(
 def _get_vllm_ops():
     if importlib.util.find_spec("vllm") is None:
         return None, None, None
-    from vllm.lora.ops.triton_ops import LoRAKernelMeta
-    from vllm.lora.ops.triton_ops.lora_expand_op import _lora_expand
-    from vllm.lora.ops.triton_ops.lora_shrink_op import _lora_shrink
+    try:
+        from vllm.lora.ops.triton_ops import LoRAKernelMeta
+        from vllm.lora.ops.triton_ops.lora_expand_op import _lora_expand
+        from vllm.lora.ops.triton_ops.lora_shrink_op import _lora_shrink
+    except ImportError as exc:
+        raise RuntimeError("Installed vLLM does not expose the LoRA kernels required by b3_ma") from exc
     return LoRAKernelMeta, _lora_shrink, _lora_expand
 
 
@@ -321,6 +324,8 @@ def prepare_b3_ma(
             copy_indices[i] = copies.copy_map[(a_id, r)]
 
     LoRAKernelMeta, _, _ = _get_vllm_ops()
+    if x.is_cuda and LoRAKernelMeta is None:
+        raise RuntimeError("b3_ma requires vLLM LoRA kernels on CUDA")
     if LoRAKernelMeta is not None and x.is_cuda:
         meta = LoRAKernelMeta.make(max_loras=copies.num_copies, max_num_tokens=max(T, 1), device=x.device)
         meta.prepare_tensors(copy_indices)
@@ -429,7 +434,12 @@ def prepare_b4_ma_copies(
     adapter_ids: torch.Tensor,
     token_ranks: torch.Tensor,
 ) -> dict:
-    """Build unpadded copies pool and copy indices for b4_ma_copies."""
+    """Build true-rank native S-LoRA copies and token entry indices."""
+    if x.is_cuda:
+        from rankfuse.baselines import slora_bgmv_ma
+        items = [_adapter(adapters, i) for i in range(_adapter_count(adapters))]
+        return slora_bgmv_ma.prepare(items, token_ranks, adapter_ids=adapter_ids, mode="copies",
+                                     device=x.device, dtype=x.dtype)
     first = _first_adapter(adapters)
     tiers = default_tiers(first.r_max)
     present_ranks = set(torch.unique(token_ranks).tolist()) - {0}
@@ -470,8 +480,23 @@ def b4_ma_copies(
     prepared: dict | None = None,
 ) -> torch.Tensor:
     """S-LoRA baseline with one copy per (adapter, rank)."""
+    if not x.is_cuda:
+        delta = b0_ma(x, adapters, adapter_ids, token_ranks)
+        if out is None:
+            if add:
+                raise ValueError("add=True requires out")
+            return delta
+        if add:
+            out.add_(delta)
+        else:
+            out.copy_(delta)
+        return out
     if prepared is None:
         prepared = prepare_b4_ma_copies(x, adapters, adapter_ids, token_ranks)
+
+    if "native_pool" in prepared:
+        from rankfuse.baselines import slora_bgmv_ma
+        return slora_bgmv_ma.forward(x, token_ranks, prepared, out=out, add=add)
 
     pool = prepared["pool"]
     return bgmv_forward(
@@ -485,7 +510,13 @@ def prepare_b4_ma_shared(
     adapters: Mapping[int, MatryoshkaLoRA] | Sequence[MatryoshkaLoRA] | tuple[torch.Tensor, torch.Tensor],
     token_ranks: torch.Tensor,
 ) -> dict:
-    """Build shared weight pool for b4_ma_shared."""
+    """Build one native S-LoRA pool per adapter for b4_ma_shared."""
+    if x.is_cuda:
+        from rankfuse.baselines import slora_bgmv_ma
+        items = [_adapter(adapters, i) for i in range(_adapter_count(adapters))]
+        prepared = slora_bgmv_ma.prepare(items, token_ranks, mode="shared", device=x.device, dtype=x.dtype)
+        prepared["r_max"] = items[0].r_max
+        return prepared
     a_pool, b_pool, _, r_max, _ = _extract_pools(adapters, x.device, x.dtype)
     first = _first_adapter(adapters)
     scales = torch.ones(r_max + 1, dtype=torch.float32, device=x.device)
@@ -515,8 +546,23 @@ def b4_ma_shared(
     prepared: dict | None = None,
 ) -> torch.Tensor:
     """S-LoRA baseline with one shared copy per adapter."""
+    if not x.is_cuda:
+        delta = b0_ma(x, adapters, adapter_ids, token_ranks)
+        if out is None:
+            if add:
+                raise ValueError("add=True requires out")
+            return delta
+        if add:
+            out.add_(delta)
+        else:
+            out.copy_(delta)
+        return out
     if prepared is None:
         prepared = prepare_b4_ma_shared(x, adapters, token_ranks)
+
+    if "native_pool" in prepared:
+        from rankfuse.baselines import slora_bgmv_ma
+        return slora_bgmv_ma.forward(x, token_ranks, prepared, adapter_ids=adapter_ids, out=out, add=add)
 
     return bgmv_forward(
         x, prepared["a_pool"], prepared["b_pool"], adapter_ids, token_ranks,

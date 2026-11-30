@@ -73,6 +73,8 @@ launch__occupancy_limit_registers,launch__occupancy_limit_shared_mem \
 }
 
 export RF_FP16_EXPAND=1
+export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0}"
+export TORCH_EXTENSIONS_DIR="${TORCH_EXTENSIONS_DIR:-$RF_ROOT/cache/torch_extensions}"
 
 echo "=== Running NCU for $IMPL: cases=$CASE_FILE, strategy=$RF2_STRATEGY, seed=$SEED ==="
 while read -r PHASE TOKENS ADAPTERS MIX POP; do

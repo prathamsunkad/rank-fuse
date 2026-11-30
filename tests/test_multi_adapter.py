@@ -103,14 +103,15 @@ def test_rf2_multi_adapter_empty_batch():
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA graphs require CUDA")
-def test_rf2_multi_adapter_graph_replay():
+@pytest.mark.parametrize("strategy", ["bucketed", "ranges"])
+def test_rf2_multi_adapter_graph_replay(strategy):
     x = torch.randn(4, 16, device="cuda", dtype=torch.float16)
-    ids = torch.tensor([0, 1, 0, 1], device="cuda", dtype=torch.int32)
-    ranks = torch.tensor([8, 32, 8, 32], device="cuda", dtype=torch.int32)
+    ids = torch.tensor([0, 0, 1, 1], device="cuda", dtype=torch.int32)
+    ranks = torch.tensor([8, 8, 32, 32], device="cuda", dtype=torch.int32)
     a = torch.randn(2, 32, 16, device="cuda", dtype=x.dtype)
     b = torch.randn(2, 32, 16, device="cuda", dtype=x.dtype)
     scales = torch.ones(33, device="cuda")
-    plan = MultiAdapterPlan(ids, ranks, 32, "bucketed")
+    plan = MultiAdapterPlan(ids, ranks, 32, strategy)
     out = torch.empty(4, 16, device="cuda", dtype=x.dtype)
     def run():
         return rf2_ma_flat(x, a, b, ids, ranks, scales=scales, plan=plan, out=out, fp16_expand=True)
@@ -119,7 +120,7 @@ def test_rf2_multi_adapter_graph_replay():
     with torch.cuda.graph(graph):
         run()
     x.copy_(torch.randn_like(x))
-    ranks.copy_(torch.tensor([4, 24, 4, 24], device="cuda", dtype=torch.int32))
+    ranks.copy_(torch.tensor([4, 4, 24, 24], device="cuda", dtype=torch.int32))
     graph.replay()
     adapters = [MatryoshkaLoRA(a[i], b[i]) for i in range(2)]
     assert torch.allclose(out, b0_ma(x, adapters, ids, ranks), atol=0.1, rtol=0.02)

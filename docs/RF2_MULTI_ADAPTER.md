@@ -20,8 +20,26 @@ shared RF1 scratch buffers must not be used concurrently on different streams.
 The rank-zero path writes zero or preserves the output when adding.
 
 Run correctness tests with `sbatch scripts/ice/multi_adapter_test.sbatch`.
-For a sweep, use `RF2_STRATEGY=bucketed sbatch scripts/ice/multi_adapter_sweep.sbatch`
-(replace `bucketed` with another strategy). The sweep records plan preparation
+The `b4_ma_copies` and `b4_ma_shared` CUDA paths use the vendored native
+S-LoRA BGMV extension from Pratham's branch (S-LoRA commit `c1ddf48`), built
+at first use. Copies store each active adapter/rank pair rounded to a multiple
+of eight; shared stores one set of weights per adapter. The extension needs an
+nvcc matching PyTorch's CUDA major version, and the current multi-adapter
+wrapper supports fp16/bf16, compiled hidden sizes, and r_max up to 64. On CPU,
+the wrappers use the FP32 reference, not the native kernel. The BGMV prefill
+rows measure S-LoRA's decode kernel on prompt-sized batches; they are not
+S-LoRA's separate prompt kernel.
+
+After committing the changes, run one smoke sweep per strategy:
+
+```bash
+sbatch --export=ALL,MODE=smoke,RF2_STRATEGY=bucketed scripts/ice/multi_adapter_sweep.sbatch
+sbatch --export=ALL,MODE=smoke,RF2_STRATEGY=ranges scripts/ice/multi_adapter_sweep.sbatch
+```
+
+For full sweeps use the same commands without `MODE=smoke`. Each job has a
+340-minute internal time budget; inspect its log for a budget stop and the CSV
+for errors before claiming the full grid completed. The sweep records plan preparation
 time separately from graph replay time. RF2's `rows_read` is -1 because the
 existing RF1 row estimate does not represent bucketed execution; use NCU for
 measured traffic. Results default to a new per-job directory or CSV so existing

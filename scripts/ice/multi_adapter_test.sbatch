@@ -15,4 +15,6 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 source scripts/ice/env.sh
-python -m pytest -q tests/test_multi_adapter.py tests/test_multi_adapter_workloads.py tests/test_paging.py
+export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0}"
+export TORCH_EXTENSIONS_DIR="${TORCH_EXTENSIONS_DIR:-$RF_ROOT/cache/torch_extensions}"
+python -m pytest -q tests/test_multi_adapter.py tests/test_multi_adapter_workloads.py tests/test_paging.py tests/test_multi_adapter_external_gpu.py

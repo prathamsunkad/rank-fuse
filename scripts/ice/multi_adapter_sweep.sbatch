@@ -8,7 +8,7 @@
 #SBATCH --account=coc
 #SBATCH --qos=coc-ice
 #SBATCH --mem=64G
-#SBATCH -t 01:00:00
+#SBATCH -t 06:00:00
 #SBATCH -o results/slurm-%x-%j.out
 
 set -euo pipefail
@@ -42,9 +42,20 @@ python -c "import rankfuse; print('Snapshot commit:', '$COMMIT'); print('rankfus
 PHASE="${PHASE:-all}"
 N_ADAPTERS="${N_ADAPTERS:-1,4,16,64,256}"
 N_ADAPTERS="${N_ADAPTERS//_/,}"
-TIME_BUDGET_MIN="${TIME_BUDGET_MIN:-50}"
+TIME_BUDGET_MIN="${TIME_BUDGET_MIN:-340}"
 RF2_STRATEGY="${RF2_STRATEGY:-bucketed}"
 SEED="${SEED:-42}"
+MODE="${MODE:-sweep}"
+REPLAYS="${REPLAYS:-200}"
+EXTRA_ARGS=()
+if [[ "$MODE" == "smoke" ]]; then
+    N_ADAPTERS="${N_ADAPTERS_SMOKE:-4}"
+    REPLAYS="${REPLAYS_SMOKE:-10}"
+    EXTRA_ARGS+=(--smoke)
+elif [[ "$MODE" != "sweep" ]]; then
+    echo "Unknown MODE: $MODE" >&2
+    exit 1
+fi
 OUT_CSV="${OUT_CSV:-results/rf2_multi_adapter/sweep-${RF2_STRATEGY}-${SLURM_JOB_ID}.csv}"
 
 if [[ "$OUT_CSV" != /* ]]; then
@@ -54,6 +65,8 @@ fi
 mkdir -p "$(dirname "$OUT_CSV")"
 
 export RF_FP16_EXPAND=1
+export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0}"
+export TORCH_EXTENSIONS_DIR="${TORCH_EXTENSIONS_DIR:-$RF_ROOT/cache/torch_extensions}"
 
 echo "=== Running Multi-Adapter Sweep -> $OUT_CSV (phase=$PHASE, n_adapters=$N_ADAPTERS, budget=${TIME_BUDGET_MIN}m) ==="
 python bench/multi_adapter_sweep.py \
@@ -63,6 +76,7 @@ python bench/multi_adapter_sweep.py \
     --rf2-strategy "$RF2_STRATEGY" \
     --seed "$SEED" \
     --time-budget-min "$TIME_BUDGET_MIN" \
-    --replays 200
+    --replays "$REPLAYS" \
+    "${EXTRA_ARGS[@]}"
 
 echo "=== Multi-Adapter Sweep Job Complete ==="
