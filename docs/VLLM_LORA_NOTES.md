@@ -529,8 +529,8 @@ The flag (P4.5) is an env var read by the plugin, for example `RANKFUSE_VLLM=1`.
 | P4.3 | `v1/worker/lora_model_runner_mixin.py` | `_set_active_loras` (L58), `maybe_select_dummy_loras` (L143) | build the mapping with ranks; give dummy/capture runs a rank pattern (for example cyclic tiers) so graphs are captured with real rank tensors |
 | P4.3 | `lora/layers/utils.py` | `LoRAMapping` (L34) | add `index_rank_mapping: tuple[int, ...] = ()` |
 | P4.3 | `lora/punica_wrapper/punica_gpu.py` | `PunicaWrapperGPU.__init__/update_metadata` (or a `RankFusePunicaWrapper` installed through `platforms/cuda.py:575 get_punica_wrapper`) | static `_token_lora_ranks` int32 `[max_num_batched_tokens]`, `copy_`'d every step; if RF2 needs it, compute its bucket/sort order here once per step and not per layer |
-| P4.4 | `lora/punica_wrapper/punica_gpu.py` | `add_lora_linear` (L206) | the single swap point for all four Qwen2 layer types: call `rankfuse_lora(x, A, B, token_ranks, out=y, add=True, slice_sizes=output_slices)` instead of shrink+expand |
-| P4.4 | `lora/layers/base_linear.py` | `create_lora_weights` (L104) / `set_lora` (L162), and the merged overrides in `column_parallel_linear.py` (L207, L319) | match the RankFuse layout: vLLM's B is `[slot, 1, out, r]` (rank contiguous), while `rankfuse.interface.MatryoshkaLoRA.B` / `rankfuse_lora` take `B` as `[S, r_max, n]` (rank-major). Either store a transposed copy at `set_lora` time or make the kernel stride-aware. A (`[slot, 1, r, in]`) already matches `A_t [S, r_max, h_in]` after indexing slot 0 and squeezing dim 1 |
+| P4.4 | `lora/punica_wrapper/punica_gpu.py` | `add_lora_linear` (L206) | the single swap point for all four Qwen2 layer types: call `rf1(x, A, B, token_ranks, out=y, add=True, slice_sizes=output_slices)` (rankfuse_rf1.py; or an RF2 variant's function) instead of shrink+expand |
+| P4.4 | `lora/layers/base_linear.py` | `create_lora_weights` (L104) / `set_lora` (L162), and the merged overrides in `column_parallel_linear.py` (L207, L319) | match the RankFuse layout: vLLM's B is `[slot, 1, out, r]` (rank contiguous), while `rankfuse.interface.MatryoshkaLoRA.B` / `rf1` take `B` as `[S, r_max, n]` (rank-major). Either store a transposed copy at `set_lora` time or make the kernel stride-aware. A (`[slot, 1, r, in]`) already matches `A_t [S, r_max, h_in]` after indexing slot 0 and squeezing dim 1 |
 | P4.4 | `lora/layers/column_parallel_linear.py` `_mcp_apply` (L24), `row_parallel_linear.py` `RowParallelLinearWithShardedLoRA.apply` (L118) | only if `fully_sharded_loras` / TP > 1 is in scope; these bypass `add_lora_linear` | |
 | P4.6 | – | – | the check: with every token at `r_max`, the outputs must equal stock vLLM on the same adapter |
 
@@ -540,7 +540,7 @@ Notes for Stage 1:
   `_token_lora_ranks`, which unifies the two cases.
 * The `y` that `add_lora_linear` receives is the base layer output, `[T, sum(output_slices)]`, laid
   out in slice order (q|k|v or gate|up). `slice_sizes = output_slices` maps directly to
-  `rankfuse_lora`'s `slice_sizes`.
+  `rf1`'s `slice_sizes`.
 * The RankFuse op must be graph-safe (P3):
   * no `.item()` or host syncs inside it, unless it is wrapped as a custom op like vLLM's, which
     reads CPU tensors;

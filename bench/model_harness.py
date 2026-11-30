@@ -8,7 +8,7 @@ LoRALinear: out = base(x), then the Matryoshka LoRA delta is added into out by o
     b1       b1_padded's body (PyTorch: pad to the batch maximum rank, mask, two cuBLAS matmuls)
     b3       vLLM's _lora_shrink / _lora_expand, the rank tiers registered as padded adapters
              (rankfuse/baselines/vllm_ops.py); metadata built once per forward for all layers
-    rf1      rf1_fused's split-K path (rankfuse_lora, add=True)
+    rf1      rf1_fused (rankfuse_rf1.rf1, add=True)
     rf2seg   segment RF2 (rankfuse_rf2_segment.py), add=True
     rf2bkt   bucketed RF2 (rankfuse_rf2_bucketed.py, per-bucket kernels on concurrent streams)
     rf2auto  per batch, rf2bkt where use_rf2 picks it (only with ctx.graphed), else rf1
@@ -35,7 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import rankfuse  # noqa: E402,F401  (registers implementations)
 from rankfuse.baselines import padded, vllm_ops  # noqa: E402
 from rankfuse.interface import MatryoshkaLoRA  # noqa: E402
-from rankfuse.kernels import rankfuse_fused as rf  # noqa: E402
+from rankfuse.kernels import rankfuse_rf1 as rf1  # noqa: E402
 from rankfuse.kernels import rankfuse_rf2_bucketed as bkt  # noqa: E402
 from rankfuse.kernels import rankfuse_rf2_segment as seg  # noqa: E402
 
@@ -95,7 +95,7 @@ class LoRALinear(nn.Module):
             elif c.backend == "b3":
                 vllm_ops.apply(x2, self.b3, c.b3_step, y, add=True)
             elif c.backend == "rf1" or (c.backend == "rf2auto" and not c.auto_rf2):
-                rf.rankfuse_lora(x2, self.A_t, self.B, c.ranks, out=y, add=True, r_limit=c.r)
+                rf1.rf1(x2, self.A_t, self.B, c.ranks, out=y, add=True, r_limit=c.r)
             elif c.backend == "rf2seg":
                 seg.rf2_segment(x2, self.A_t, self.B, c.ranks, c.r, out=y, add=True)
             elif c.backend in ("rf2bkt", "rf2auto"):

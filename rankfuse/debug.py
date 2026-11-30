@@ -3,7 +3,7 @@
 Used by tests/test_correctness.py, and handy while developing a kernel:
 
     from rankfuse.debug import compare
-    report = compare("rf1_masked", lora, batch.x, batch.token_ranks, dtype="fp16",
+    report = compare("rf1_fused", lora, batch.x, batch.token_ranks, dtype="fp16",
                      seg_starts=batch.seg_starts)
     print(report)            # summary, per-rank error table, diagnosed mismatches
     assert report.ok

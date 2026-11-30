@@ -16,7 +16,7 @@ Source: `h200_2026-10-25/ALL_TABLES.md` (tables 01–06), r_max 64.
 
 | Design | Result |
 |---|---|
-| One fused kernel (`rf1_single`) | Correct, but slow: one program per token block does the whole shrink |
+| One fused kernel (`rf1_single`, since removed) | Correct, but slow: one program per token block does the whole shrink |
 | Split-K shrink + fused mask/scale/expand (two kernels), now `rf1_fused` | 2.5–3.7× faster than the one-kernel design |
 | Long prompts, strip expand | Expand ~4× slower than cuBLAS at 2048–8192 tokens (ncu, table 05); RF1 0.73× of B1 at 8192 |
 | Tiled expand (one output tile per program) + vectorised stores | 8192 tokens: 0.73× → 0.99× of B1; 1024 tokens: 1.11× → 1.66× |

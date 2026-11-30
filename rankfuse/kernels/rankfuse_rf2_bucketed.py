@@ -2,8 +2,8 @@
 
 Every token goes to the bucket of its own rank (16/32/64/128/256 rank rows; rank 0 = no adapter).
 A Plan built on the CPU once per step lists the tokens of each bucket in their original order (a
-prompt's tokens stay contiguous). For each bucket present, the split-K kernels (rankfuse_fused.py,
-section 8) are launched compiled for exactly R rows, reading tokens through the bucket's index. Each
+prompt's tokens stay contiguous). For each bucket present, the split-K kernels (splitk.py,
+section 2) are launched compiled for exactly R rows, reading tokens through the bucket's index. Each
 bucket runs on its own CUDA stream, forked from and joined back to the current stream (capturable
 in a CUDA graph), heaviest bucket first, so light buckets fill the SMs alongside it.
 
@@ -23,7 +23,7 @@ import torch
 import triton
 
 from rankfuse.interface import MatryoshkaLoRA, register
-from rankfuse.kernels import rankfuse_fused as rf
+from rankfuse.kernels import splitk as rf
 from rankfuse.kernels._common import check_layout
 
 

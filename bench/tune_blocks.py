@@ -4,7 +4,7 @@
 
 Tuning inputs are single-rank batches: every token at rank W, so rf1_fused runs at width W. These
 batches are only used here, never reported as results. Every split-K kernel then looks its settings
-up in the table (rankfuse_fused._config): RF1, rf2_segment and rf2_index at the batch width, the
+up in the table (splitk._config): RF1, rf2_segment and rf2_index at the batch width, the
 per-bucket kernels at each bucket's width, so RF1 gets every tuned setting RF2 does.
 
 Search, per width and token count (h 4096 x 4096, fp16, add mode, graph timing, L2 flushed):
@@ -32,7 +32,7 @@ from run_sweep import gpu_name, git_sha, time_graph  # also puts the repo on sys
 from rf1_ablation import settings
 
 from rankfuse.interface import REGISTRY  # noqa: E402
-from rankfuse.kernels import rankfuse_fused as rf  # noqa: E402
+from rankfuse.kernels import splitk as rf  # noqa: E402
 from rankfuse.workloads import Workload, make_batch, make_lora  # noqa: E402
 
 WIDTHS = [16, 32, 64, 128, 256]
@@ -164,7 +164,7 @@ def main() -> None:
                 f.flush()
     lines = [f'"""Launch settings tuned by bench/tune_blocks.py on {gname} (commit {sha}).',
              "",
-             "Keys: (width, token range), ranges from rankfuse_fused.TOKEN_RANGES. Missing entries use the",
+             "Keys: (width, token range), ranges from splitk.TOKEN_RANGES. Missing entries use the",
              'default rules. Set RANKFUSE_TUNED=0 to ignore this table."""',
              "", *notes, "", f"GPU = {gname!r}", "TUNED = {"]
     lines += [f"    {k!r}: {v!r}," for k, v in sorted(table.items())]

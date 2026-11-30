@@ -12,9 +12,8 @@ Timing (`--timing`, or `timing:` in the config; default eager):
            the implementation's `prepare` builds outside it (batch maximum rank, rank order,
            block table, ...), as a serving engine would; each repetition replays it
            `graph_replays` times back to back. An implementation that cannot be captured (host
-           sync inside, no `prepare`) falls back to eager timing, and *_graphed baselines,
-           which replay their own graph, are timed eagerly; the `timing` column says which
-           was used.
+           sync inside, no `prepare`) falls back to eager timing; the `timing` column says
+           which was used.
 An optional L2 flush before each call keeps adapter weights cold, as in a real forward pass;
 in graph mode the flush runs inside the graph and its own time is subtracted.
 Each row also carries the roofline lower bound for the matching strategy.
@@ -56,7 +55,6 @@ from rankfuse.workloads import Workload, is_known_dist, make_batch, make_lora  #
 ROOFLINE_STRATEGY = {
     "b1_padded": "padded",
     "b2_grouped": "grouped",
-    "b2_grouped_graphed": "grouped",
     "b3_vllm": "separate_padded",
     "b4_slora": "separate_true",
 }
@@ -152,7 +150,7 @@ def time_graph(fn, args, kwargs, warmup: int, reps: int, replays: int, flush_l2:
     if flush_graph is None:
         return [per_replay_us(graph) for _ in range(reps)]
     # The flush is timed right before each repetition and subtracted from it: repeats differed by
-    # up to 6.4% with one flush median taken up front, 2.5% this way (bench/flush_timing_check.py).
+    # up to 6.4% with one flush median taken up front, 2.5% this way (measured by bench/flush_timing_check.py, since removed).
     times = []
     for _ in range(reps):
         flush_us = per_replay_us(flush_graph)
@@ -269,9 +267,7 @@ def main() -> None:
                 warmup, reps, flush_l2 = cfg.get("warmup", 10), cfg.get("reps", 50), cfg.get("flush_l2", True)
                 used = timing
                 prepare_us = ""
-                if timing == "graph" and name.endswith("_graphed"):
-                    used = "eager (graphs itself)"  # replays its own graph; cannot be nested in another
-                elif timing == "graph":
+                if timing == "graph":
                     try:
                         if a.device == "cuda":
                             torch.cuda.synchronize()
