@@ -310,11 +310,15 @@ def run(args) -> list[dict]:
 
 
 def _saturated(s, rate) -> bool:
-    """Throughput fell well below the offered rate, or most requests missed the loosest SLO."""
+    """The queue is building: median TTFT above 1 s, > 5% failures, or < 20% within the loosest SLO.
+
+    (Earlier rule, req/s < 0.8 x rate, fired spuriously with short windows: req/s divides by the
+    arrival window PLUS the drain tail of the last requests.)"""
     if math.isinf(rate):
         return False
     loosest = max(s["slo"].values(), key=lambda v: v["attain"])["attain"]
-    return s["req_per_s"] < 0.8 * rate or s["failed"] > 0.05 * s["n"] or loosest < 0.2
+    p50 = s["ttft"]["p50"]
+    return (p50 is not None and p50 > 1.0) or s["failed"] > 0.05 * s["n"] or loosest < 0.2
 
 
 def _ms(x):

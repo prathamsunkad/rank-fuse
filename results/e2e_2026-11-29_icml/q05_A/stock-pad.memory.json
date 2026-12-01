@@ -1,0 +1,38 @@
+{
+ "model_load_gib": 2.51,
+ "kv_avail_gib": 114.98,
+ "kv_tokens": 10046752,
+ "max_concurrency": 2452.82,
+ "graph_capture_gib": 0.19,
+ "rankfuse_frontend": false,
+ "rankfuse_plugin": false,
+ "rankfuse_rank_skip": null,
+ "rankfuse_modules": null,
+ "startup_s": 364.3939299583435,
+ "system": "stock-pad",
+ "engine_args": "--max-model-len 4096 --max-num-seqs 256 --gpu-memory-utilization 0.85 --seed 0 --no-enable-prefix-caching",
+ "server_args": [
+  "--enable-lora",
+  "--max-lora-rank",
+  "256",
+  "--max-loras",
+  "6",
+  "--max-cpu-loras",
+  "6",
+  "--lora-modules",
+  "matryoshka-0-r8=/storage/ice1/4/7/psunkad3/rankfuse/adapters/synthetic_r256/qwen2.5-0.5b/matryoshka-0-r8",
+  "matryoshka-0-r16=/storage/ice1/4/7/psunkad3/rankfuse/adapters/synthetic_r256/qwen2.5-0.5b/matryoshka-0-r16",
+  "matryoshka-0-r32=/storage/ice1/4/7/psunkad3/rankfuse/adapters/synthetic_r256/qwen2.5-0.5b/matryoshka-0-r32",
+  "matryoshka-0-r64=/storage/ice1/4/7/psunkad3/rankfuse/adapters/synthetic_r256/qwen2.5-0.5b/matryoshka-0-r64",
+  "matryoshka-0-r128=/storage/ice1/4/7/psunkad3/rankfuse/adapters/synthetic_r256/qwen2.5-0.5b/matryoshka-0-r128",
+  "matryoshka-0-r256=/storage/ice1/4/7/psunkad3/rankfuse/adapters/synthetic_r256/qwen2.5-0.5b/matryoshka-0-r256"
+ ],
+ "env": {
+  "RANKFUSE_VLLM": "0"
+ },
+ "rank_check": {
+  "noise": 0.024716199071783768,
+  "adapter_vs_base": 0.24466620997378702,
+  "ok": true
+ }
+}

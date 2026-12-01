@@ -1,0 +1,7 @@
+date: 2026-12-01T08:51:10-05:00
+host: atl1-1-03-017-2-0.pace.gatech.edu  job: 7437571
+NVIDIA H200, 143771 MiB, 615.71.09
+HEAD: 226368eabc92cba53b8039321b44c685ca867c1f
+kernels vs e47a27c: identical
+tracked diff vs HEAD sha256: 7957110e8c11eea9
+torch 2.13.0+cu130 triton 3.7.1 vllm 0.32.0

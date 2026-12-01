@@ -71,6 +71,10 @@ def _source_hash() -> str:
 def register() -> None:
     """Entry point (pyproject: [project.entry-points."vllm.general_plugins"] rankfuse)."""
     global _DONE
+    if os.environ.get("RANKFUSE_STATS_FILE"):  # adapter-traffic counters for benchmarks, stock or RankFuse
+        from rankfuse.integration import serve_stats
+
+        serve_stats.install()
     if not enabled():
         return
     with _LOCK:

@@ -1,0 +1,1 @@
+q7 64 64 'stock-tier stock-full rf1 rf2 paged-fit paged-small' 'zipf1_uniform zipf1_skewlow' '1 2 4 6 8 12 16' --max-duration 40 --min-requests 150 --max-requests 1500
