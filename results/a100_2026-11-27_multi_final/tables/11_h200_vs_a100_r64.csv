@@ -1,0 +1,23 @@
+phase,what,ratio,gmean (min-max),batches
+decode,rf1_ma,time A100 / time H200,1.29x (1.01-2.22),750
+decode,b3_multi,time A100 / time H200,1.36x (0.86-2.05),750
+decode,b4_multi_copies,time A100 / time H200,1.35x (0.91-2.18),750
+decode,b4_multi_shared,time A100 / time H200,1.36x (0.91-2.08),750
+decode,b1_multi,time A100 / time H200,1.14x (0.81-1.66),750
+decode,rf1_ma vs b3_multi,speedup on H200,2.04x (1.04-7.48),750
+decode,rf1_ma vs b3_multi,speedup on A100,2.16x (1.01-9.54),750
+decode,rf1_ma vs b4_multi_copies,speedup on H200,1.50x (0.90-6.04),750
+decode,rf1_ma vs b4_multi_copies,speedup on A100,1.57x (0.78-7.30),750
+decode,rf1_ma vs b4_multi_shared,speedup on H200,1.53x (0.89-6.04),750
+decode,rf1_ma vs b4_multi_shared,speedup on A100,1.61x (0.81-7.27),750
+prefill,rf1_ma,time A100 / time H200,1.92x (1.37-2.45),300
+prefill,b3_multi,time A100 / time H200,1.58x (1.33-2.14),300
+prefill,b4_multi_copies,time A100 / time H200,1.72x (1.28-1.97),300
+prefill,b4_multi_shared,time A100 / time H200,1.73x (1.28-1.98),300
+prefill,b1_multi,time A100 / time H200,1.63x (1.09-2.61),300
+prefill,rf1_ma vs b3_multi,speedup on H200,2.84x (1.11-12.25),300
+prefill,rf1_ma vs b3_multi,speedup on A100,2.33x (1.25-7.94),300
+prefill,rf1_ma vs b4_multi_copies,speedup on H200,18.68x (8.17-33.64),300
+prefill,rf1_ma vs b4_multi_copies,speedup on A100,16.69x (7.36-27.07),300
+prefill,rf1_ma vs b4_multi_shared,speedup on H200,18.86x (8.22-33.90),300
+prefill,rf1_ma vs b4_multi_shared,speedup on A100,16.92x (7.47-27.52),300

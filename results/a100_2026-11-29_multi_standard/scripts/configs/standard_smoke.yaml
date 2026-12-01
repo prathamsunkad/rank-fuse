@@ -1,0 +1,44 @@
+# Smoke for the standard multi-LoRA runner.
+name: standard-smoke
+rank_cfgs:
+- fixed_8
+- fixed_128
+- mixed_8_16_32_64_128
+impls:
+- rf1_ma
+- rf2_ma_splitk
+- b1_multi
+- b3_multi
+- b4_multi_copies
+- b4_multi_shared
+warmup: 5
+reps: 5
+graph_replays: 10
+flush_l2: true
+pool_adapters: 256
+pages: shuffled
+dtype: fp16
+seeds:
+- 0
+dists:
+- distinct
+- uniform
+- skewed
+- identical
+shapes:
+  k_v:
+  - 896
+  - 128
+  gate_up7:
+  - 3584
+  - 18944
+tokens:
+  decode-1:
+  - 1
+  - 1
+  decode-32:
+  - 32
+  - 1
+  prefill-2048:
+  - 16
+  - 128

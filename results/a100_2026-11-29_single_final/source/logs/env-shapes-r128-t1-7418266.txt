@@ -1,0 +1,15 @@
+job 7418266 on atl1-1-01-005-15-0.pace.gatech.edu at 2026-11-30T06:49:29-05:00, MODE=shapes RMAX=128
+name, driver_version, memory.total [MiB], clocks.max.sm [MHz], clocks.max.memory [MHz]
+NVIDIA A100 80GB PCIe, 615.71.09, 81920 MiB, 1410 MHz, 1512 MHz
+rankfuse.__file__ /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/rankfuse/__init__.py
+torch 2.13.0+cu130 cuda 13.0 triton 3.7.1
+vllm 0.32.0
+device_name 'NVIDIA A100 80GB PCIe' sm 8.0 SMs 108 mem_GiB 79.3
+max_shared_mem (triton) 166912
+tuned table: TUNED_GPU 'NVIDIA A100 80GB PCIe' entries 12 applies on this GPU True
+RANKFUSE_TUNED None
+rankfuse_multi.MULTI_TUNED False MULTI_SPLIT_RULE True
+TORCH_EXTENSIONS_DIR /home/hice1/psunkad3/scratch/rankfuse/torch_ext/final_sweep
+git HEAD 1eb19c0 branch pratham/newmultiadapter; kernels last changed e47a27c
+uncommitted tracked diff: 
+sha256 rankfuse_fused.py 6c686e67f2046e02 rankfuse_multi.py 9f2b7cc608977513 bgmv_config.h bc4f01aa9745e302

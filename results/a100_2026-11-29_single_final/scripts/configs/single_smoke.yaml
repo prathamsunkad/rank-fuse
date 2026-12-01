@@ -1,0 +1,19 @@
+name: single_smoke
+impls: [rf1_fused, rf2_ranges, rf2_index, rf2_segment, rf2_bucketed_tuned, b1_padded, b3_vllm, b4_slora_copies, b4_slora_shared, rf1_fused]
+timing: graph
+mode: add
+warmup: 5
+reps: 5
+graph_replays: 10
+flush_l2: true
+shapes:
+  kv7: [3584, 512]
+  gate_up7: [3584, 18944]
+batches: [[1, 1], [32, 1], [16, 128]]
+grid:
+  r_max: [64, 256]
+  tiers: pow2
+  dist: [skew_low, all_max]
+  request_order: [random, sorted]
+  dtype: fp16
+  seed: 0

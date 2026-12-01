@@ -1,0 +1,532 @@
+Using default LoRA kernel configs
+48 workloads x 10 impls on NVIDIA A100 80GB PCIe (roofline: A100-80GB, timing: graph, mode: add) -> results/a100_2026-11-29_single_final/raw/single_shapes_r256-t1-rest.csv
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     334.2 us
+  rf2_ranges           q7_o        T=8192  r_max=256  low_frac_90     335.2 us
+  rf2_index            q7_o        T=8192  r_max=256  low_frac_90     304.7 us
+  rf2_segment          q7_o        T=8192  r_max=256  low_frac_90     243.5 us
+  rf2_bucketed_tuned   q7_o        T=8192  r_max=256  low_frac_90     167.8 us
+  b1_padded            q7_o        T=8192  r_max=256  low_frac_90     318.5 us
+  b3_vllm              q7_o        T=8192  r_max=256  low_frac_90     849.6 us
+  b4_slora_copies      q7_o        T=8192  r_max=256  low_frac_90   11125.7 us
+  b4_slora_shared      q7_o        T=8192  r_max=256  low_frac_90   11906.5 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     334.6 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     170.8 us
+  rf2_ranges           kv7         T=8192  r_max=256  low_frac_90     171.0 us
+  rf2_index            kv7         T=8192  r_max=256  low_frac_90     194.6 us
+  rf2_segment          kv7         T=8192  r_max=256  low_frac_90     131.8 us
+  rf2_bucketed_tuned   kv7         T=8192  r_max=256  low_frac_90      98.1 us
+  b1_padded            kv7         T=8192  r_max=256  low_frac_90     159.3 us
+  b3_vllm              kv7         T=8192  r_max=256  low_frac_90     686.6 us
+  b4_slora_copies      kv7         T=8192  r_max=256  low_frac_90    3423.4 us
+  b4_slora_shared      kv7         T=8192  r_max=256  low_frac_90    3594.3 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     170.8 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1111.9 us
+  rf2_ranges           gate_up7    T=8192  r_max=256  low_frac_90    1112.7 us
+  rf2_index            gate_up7    T=8192  r_max=256  low_frac_90     853.9 us
+  rf2_segment          gate_up7    T=8192  r_max=256  low_frac_90     767.8 us
+  rf2_bucketed_tuned   gate_up7    T=8192  r_max=256  low_frac_90     578.6 us
+  b1_padded            gate_up7    T=8192  r_max=256  low_frac_90    1098.3 us
+  b3_vllm              gate_up7    T=8192  r_max=256  low_frac_90    1691.6 us
+  b4_slora_copies      gate_up7    T=8192  r_max=256  low_frac_90   50787.1 us
+  b4_slora_shared      gate_up7    T=8192  r_max=256  low_frac_90   52574.5 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1123.7 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     909.2 us
+  rf2_ranges           down7       T=8192  r_max=256  low_frac_90     909.5 us
+  rf2_index            down7       T=8192  r_max=256  low_frac_90     980.5 us
+  rf2_segment          down7       T=8192  r_max=256  low_frac_90     698.6 us
+  rf2_bucketed_tuned   down7       T=8192  r_max=256  low_frac_90     436.2 us
+  b1_padded            down7       T=8192  r_max=256  low_frac_90     603.9 us
+  b3_vllm              down7       T=8192  r_max=256  low_frac_90    2395.6 us
+  b4_slora_copies      down7       T=8192  r_max=256  low_frac_90   13619.8 us
+  b4_slora_shared      down7       T=8192  r_max=256  low_frac_90   14680.4 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     919.1 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     376.7 us
+  rf2_ranges           l8_q_o      T=8192  r_max=256  low_frac_90     374.9 us
+  rf2_index            l8_q_o      T=8192  r_max=256  low_frac_90     342.8 us
+  rf2_segment          l8_q_o      T=8192  r_max=256  low_frac_90     272.2 us
+  rf2_bucketed_tuned   l8_q_o      T=8192  r_max=256  low_frac_90     188.9 us
+  b1_padded            l8_q_o      T=8192  r_max=256  low_frac_90     361.6 us
+  b3_vllm              l8_q_o      T=8192  r_max=256  low_frac_90     925.7 us
+  b4_slora_copies      l8_q_o      T=8192  r_max=256  low_frac_90   11186.9 us
+  b4_slora_shared      l8_q_o      T=8192  r_max=256  low_frac_90   12412.1 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     373.3 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     213.4 us
+  rf2_ranges           l8_k_v      T=8192  r_max=256  low_frac_90     213.4 us
+  rf2_index            l8_k_v      T=8192  r_max=256  low_frac_90     229.1 us
+  rf2_segment          l8_k_v      T=8192  r_max=256  low_frac_90     166.0 us
+  rf2_bucketed_tuned   l8_k_v      T=8192  r_max=256  low_frac_90     112.2 us
+  b1_padded            l8_k_v      T=8192  r_max=256  low_frac_90     197.4 us
+  b3_vllm              l8_k_v      T=8192  r_max=256  low_frac_90     757.6 us
+  b4_slora_copies      l8_k_v      T=8192  r_max=256  low_frac_90    4574.7 us
+  b4_slora_shared      l8_k_v      T=8192  r_max=256  low_frac_90    4952.7 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     213.4 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     905.2 us
+  rf2_ranges           l8_gate_up  T=8192  r_max=256  low_frac_90     903.2 us
+  rf2_index            l8_gate_up  T=8192  r_max=256  low_frac_90     708.7 us
+  rf2_segment          l8_gate_up  T=8192  r_max=256  low_frac_90     624.2 us
+  rf2_bucketed_tuned   l8_gate_up  T=8192  r_max=256  low_frac_90     462.3 us
+  b1_padded            l8_gate_up  T=8192  r_max=256  low_frac_90     882.7 us
+  b3_vllm              l8_gate_up  T=8192  r_max=256  low_frac_90    1499.0 us
+  b4_slora_copies      l8_gate_up  T=8192  r_max=256  low_frac_90   39038.2 us
+  b4_slora_shared      l8_gate_up  T=8192  r_max=256  low_frac_90   40325.9 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     894.8 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     762.4 us
+  rf2_ranges           l8_down     T=8192  r_max=256  low_frac_90     764.3 us
+  rf2_index            l8_down     T=8192  r_max=256  low_frac_90     797.0 us
+  rf2_segment          l8_down     T=8192  r_max=256  low_frac_90     579.9 us
+  rf2_bucketed_tuned   l8_down     T=8192  r_max=256  low_frac_90     355.9 us
+  b1_padded            l8_down     T=8192  r_max=256  low_frac_90     551.0 us
+  b3_vllm              l8_down     T=8192  r_max=256  low_frac_90    1927.1 us
+  b4_slora_copies      l8_down     T=8192  r_max=256  low_frac_90   12916.6 us
+  b4_slora_shared      l8_down     T=8192  r_max=256  low_frac_90   14202.6 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     764.9 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     332.8 us
+  rf2_ranges           q7_o        T=8192  r_max=256  low_frac_90     333.1 us
+  rf2_index            q7_o        T=8192  r_max=256  low_frac_90     305.0 us
+  rf2_segment          q7_o        T=8192  r_max=256  low_frac_90     244.4 us
+  rf2_bucketed_tuned   q7_o        T=8192  r_max=256  low_frac_90     167.0 us
+  b1_padded            q7_o        T=8192  r_max=256  low_frac_90     320.5 us
+  b3_vllm              q7_o        T=8192  r_max=256  low_frac_90     849.8 us
+  b4_slora_copies      q7_o        T=8192  r_max=256  low_frac_90   11116.5 us
+  b4_slora_shared      q7_o        T=8192  r_max=256  low_frac_90   11904.2 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     333.5 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     169.5 us
+  rf2_ranges           kv7         T=8192  r_max=256  low_frac_90     170.1 us
+  rf2_index            kv7         T=8192  r_max=256  low_frac_90     194.3 us
+  rf2_segment          kv7         T=8192  r_max=256  low_frac_90     136.7 us
+  rf2_bucketed_tuned   kv7         T=8192  r_max=256  low_frac_90      98.1 us
+  b1_padded            kv7         T=8192  r_max=256  low_frac_90     159.5 us
+  b3_vllm              kv7         T=8192  r_max=256  low_frac_90     686.3 us
+  b4_slora_copies      kv7         T=8192  r_max=256  low_frac_90    3421.7 us
+  b4_slora_shared      kv7         T=8192  r_max=256  low_frac_90    3592.2 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     170.0 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1118.9 us
+  rf2_ranges           gate_up7    T=8192  r_max=256  low_frac_90    1119.3 us
+  rf2_index            gate_up7    T=8192  r_max=256  low_frac_90     853.3 us
+  rf2_segment          gate_up7    T=8192  r_max=256  low_frac_90     791.7 us
+  rf2_bucketed_tuned   gate_up7    T=8192  r_max=256  low_frac_90     579.2 us
+  b1_padded            gate_up7    T=8192  r_max=256  low_frac_90    1111.9 us
+  b3_vllm              gate_up7    T=8192  r_max=256  low_frac_90    1692.2 us
+  b4_slora_copies      gate_up7    T=8192  r_max=256  low_frac_90   50775.4 us
+  b4_slora_shared      gate_up7    T=8192  r_max=256  low_frac_90   52340.0 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1120.6 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     908.9 us
+  rf2_ranges           down7       T=8192  r_max=256  low_frac_90     908.7 us
+  rf2_index            down7       T=8192  r_max=256  low_frac_90     980.3 us
+  rf2_segment          down7       T=8192  r_max=256  low_frac_90     700.0 us
+  rf2_bucketed_tuned   down7       T=8192  r_max=256  low_frac_90     437.8 us
+  b1_padded            down7       T=8192  r_max=256  low_frac_90     598.8 us
+  b3_vllm              down7       T=8192  r_max=256  low_frac_90    2390.6 us
+  b4_slora_copies      down7       T=8192  r_max=256  low_frac_90   13593.3 us
+  b4_slora_shared      down7       T=8192  r_max=256  low_frac_90   14521.8 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     909.3 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     379.2 us
+  rf2_ranges           l8_q_o      T=8192  r_max=256  low_frac_90     379.3 us
+  rf2_index            l8_q_o      T=8192  r_max=256  low_frac_90     341.5 us
+  rf2_segment          l8_q_o      T=8192  r_max=256  low_frac_90     279.5 us
+  rf2_bucketed_tuned   l8_q_o      T=8192  r_max=256  low_frac_90     190.1 us
+  b1_padded            l8_q_o      T=8192  r_max=256  low_frac_90     355.9 us
+  b3_vllm              l8_q_o      T=8192  r_max=256  low_frac_90     922.8 us
+  b4_slora_copies      l8_q_o      T=8192  r_max=256  low_frac_90   11121.6 us
+  b4_slora_shared      l8_q_o      T=8192  r_max=256  low_frac_90   12347.2 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     378.6 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     212.5 us
+  rf2_ranges           l8_k_v      T=8192  r_max=256  low_frac_90     212.3 us
+  rf2_index            l8_k_v      T=8192  r_max=256  low_frac_90     229.0 us
+  rf2_segment          l8_k_v      T=8192  r_max=256  low_frac_90     166.2 us
+  rf2_bucketed_tuned   l8_k_v      T=8192  r_max=256  low_frac_90     111.6 us
+  b1_padded            l8_k_v      T=8192  r_max=256  low_frac_90     196.6 us
+  b3_vllm              l8_k_v      T=8192  r_max=256  low_frac_90     757.8 us
+  b4_slora_copies      l8_k_v      T=8192  r_max=256  low_frac_90    4564.3 us
+  b4_slora_shared      l8_k_v      T=8192  r_max=256  low_frac_90    4953.9 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     212.2 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     895.1 us
+  rf2_ranges           l8_gate_up  T=8192  r_max=256  low_frac_90     896.5 us
+  rf2_index            l8_gate_up  T=8192  r_max=256  low_frac_90     708.5 us
+  rf2_segment          l8_gate_up  T=8192  r_max=256  low_frac_90     640.8 us
+  rf2_bucketed_tuned   l8_gate_up  T=8192  r_max=256  low_frac_90     461.2 us
+  b1_padded            l8_gate_up  T=8192  r_max=256  low_frac_90     878.2 us
+  b3_vllm              l8_gate_up  T=8192  r_max=256  low_frac_90    1498.8 us
+  b4_slora_copies      l8_gate_up  T=8192  r_max=256  low_frac_90   39036.7 us
+  b4_slora_shared      l8_gate_up  T=8192  r_max=256  low_frac_90   40162.7 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     898.1 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     762.5 us
+  rf2_ranges           l8_down     T=8192  r_max=256  low_frac_90     760.0 us
+  rf2_index            l8_down     T=8192  r_max=256  low_frac_90     797.1 us
+  rf2_segment          l8_down     T=8192  r_max=256  low_frac_90     584.2 us
+  rf2_bucketed_tuned   l8_down     T=8192  r_max=256  low_frac_90     355.3 us
+  b1_padded            l8_down     T=8192  r_max=256  low_frac_90     550.8 us
+  b3_vllm              l8_down     T=8192  r_max=256  low_frac_90    1918.6 us
+  b4_slora_copies      l8_down     T=8192  r_max=256  low_frac_90   12906.5 us
+  b4_slora_shared      l8_down     T=8192  r_max=256  low_frac_90   14173.7 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     763.6 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     333.9 us
+  rf2_ranges           q7_o        T=8192  r_max=256  low_frac_90     334.5 us
+  rf2_index            q7_o        T=8192  r_max=256  low_frac_90     304.7 us
+  rf2_segment          q7_o        T=8192  r_max=256  low_frac_90     296.6 us
+  rf2_bucketed_tuned   q7_o        T=8192  r_max=256  low_frac_90     167.7 us
+  b1_padded            q7_o        T=8192  r_max=256  low_frac_90     321.0 us
+  b3_vllm              q7_o        T=8192  r_max=256  low_frac_90     850.0 us
+  b4_slora_copies      q7_o        T=8192  r_max=256  low_frac_90   11124.9 us
+  b4_slora_shared      q7_o        T=8192  r_max=256  low_frac_90   11899.9 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     333.9 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     171.0 us
+  rf2_ranges           kv7         T=8192  r_max=256  low_frac_90     171.2 us
+  rf2_index            kv7         T=8192  r_max=256  low_frac_90     194.6 us
+  rf2_segment          kv7         T=8192  r_max=256  low_frac_90     186.8 us
+  rf2_bucketed_tuned   kv7         T=8192  r_max=256  low_frac_90      97.7 us
+  b1_padded            kv7         T=8192  r_max=256  low_frac_90     159.0 us
+  b3_vllm              kv7         T=8192  r_max=256  low_frac_90     686.4 us
+  b4_slora_copies      kv7         T=8192  r_max=256  low_frac_90    3423.9 us
+  b4_slora_shared      kv7         T=8192  r_max=256  low_frac_90    3593.4 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     171.3 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1116.8 us
+  rf2_ranges           gate_up7    T=8192  r_max=256  low_frac_90    1117.7 us
+  rf2_index            gate_up7    T=8192  r_max=256  low_frac_90     854.0 us
+  rf2_segment          gate_up7    T=8192  r_max=256  low_frac_90     838.8 us
+  rf2_bucketed_tuned   gate_up7    T=8192  r_max=256  low_frac_90     580.7 us
+  b1_padded            gate_up7    T=8192  r_max=256  low_frac_90    1108.7 us
+  b3_vllm              gate_up7    T=8192  r_max=256  low_frac_90    1707.3 us
+  b4_slora_copies      gate_up7    T=8192  r_max=256  low_frac_90   50780.9 us
+  b4_slora_shared      gate_up7    T=8192  r_max=256  low_frac_90   52473.4 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1118.7 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     907.0 us
+  rf2_ranges           down7       T=8192  r_max=256  low_frac_90     908.0 us
+  rf2_index            down7       T=8192  r_max=256  low_frac_90     981.7 us
+  rf2_segment          down7       T=8192  r_max=256  low_frac_90     966.0 us
+  rf2_bucketed_tuned   down7       T=8192  r_max=256  low_frac_90     436.5 us
+  b1_padded            down7       T=8192  r_max=256  low_frac_90     597.4 us
+  b3_vllm              down7       T=8192  r_max=256  low_frac_90    2390.6 us
+  b4_slora_copies      down7       T=8192  r_max=256  low_frac_90   13601.5 us
+  b4_slora_shared      down7       T=8192  r_max=256  low_frac_90   14516.5 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     909.3 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     378.4 us
+  rf2_ranges           l8_q_o      T=8192  r_max=256  low_frac_90     378.2 us
+  rf2_index            l8_q_o      T=8192  r_max=256  low_frac_90     342.4 us
+  rf2_segment          l8_q_o      T=8192  r_max=256  low_frac_90     333.6 us
+  rf2_bucketed_tuned   l8_q_o      T=8192  r_max=256  low_frac_90     189.6 us
+  b1_padded            l8_q_o      T=8192  r_max=256  low_frac_90     356.3 us
+  b3_vllm              l8_q_o      T=8192  r_max=256  low_frac_90     923.1 us
+  b4_slora_copies      l8_q_o      T=8192  r_max=256  low_frac_90   11134.8 us
+  b4_slora_shared      l8_q_o      T=8192  r_max=256  low_frac_90   12351.7 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     378.4 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     213.2 us
+  rf2_ranges           l8_k_v      T=8192  r_max=256  low_frac_90     213.2 us
+  rf2_index            l8_k_v      T=8192  r_max=256  low_frac_90     228.7 us
+  rf2_segment          l8_k_v      T=8192  r_max=256  low_frac_90     220.2 us
+  rf2_bucketed_tuned   l8_k_v      T=8192  r_max=256  low_frac_90     112.2 us
+  b1_padded            l8_k_v      T=8192  r_max=256  low_frac_90     197.2 us
+  b3_vllm              l8_k_v      T=8192  r_max=256  low_frac_90     757.3 us
+  b4_slora_copies      l8_k_v      T=8192  r_max=256  low_frac_90    4573.6 us
+  b4_slora_shared      l8_k_v      T=8192  r_max=256  low_frac_90    4955.0 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     212.9 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     896.0 us
+  rf2_ranges           l8_gate_up  T=8192  r_max=256  low_frac_90     896.6 us
+  rf2_index            l8_gate_up  T=8192  r_max=256  low_frac_90     706.6 us
+  rf2_segment          l8_gate_up  T=8192  r_max=256  low_frac_90     692.5 us
+  rf2_bucketed_tuned   l8_gate_up  T=8192  r_max=256  low_frac_90     462.0 us
+  b1_padded            l8_gate_up  T=8192  r_max=256  low_frac_90     874.1 us
+  b3_vllm              l8_gate_up  T=8192  r_max=256  low_frac_90    1497.9 us
+  b4_slora_copies      l8_gate_up  T=8192  r_max=256  low_frac_90   39046.8 us
+  b4_slora_shared      l8_gate_up  T=8192  r_max=256  low_frac_90   40097.7 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     897.2 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     760.3 us
+  rf2_ranges           l8_down     T=8192  r_max=256  low_frac_90     761.3 us
+  rf2_index            l8_down     T=8192  r_max=256  low_frac_90     796.9 us
+  rf2_segment          l8_down     T=8192  r_max=256  low_frac_90     784.6 us
+  rf2_bucketed_tuned   l8_down     T=8192  r_max=256  low_frac_90     354.6 us
+  b1_padded            l8_down     T=8192  r_max=256  low_frac_90     548.3 us
+  b3_vllm              l8_down     T=8192  r_max=256  low_frac_90    1916.7 us
+  b4_slora_copies      l8_down     T=8192  r_max=256  low_frac_90   12918.3 us
+  b4_slora_shared      l8_down     T=8192  r_max=256  low_frac_90   14160.5 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     763.5 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     335.3 us
+  rf2_ranges           q7_o        T=8192  r_max=256  low_frac_90     156.3 us
+  rf2_index            q7_o        T=8192  r_max=256  low_frac_90     304.6 us
+  rf2_segment          q7_o        T=8192  r_max=256  low_frac_90     300.1 us
+  rf2_bucketed_tuned   q7_o        T=8192  r_max=256  low_frac_90     167.6 us
+  b1_padded            q7_o        T=8192  r_max=256  low_frac_90     320.8 us
+  b3_vllm              q7_o        T=8192  r_max=256  low_frac_90     850.0 us
+  b4_slora_copies      q7_o        T=8192  r_max=256  low_frac_90   11104.8 us
+  b4_slora_shared      q7_o        T=8192  r_max=256  low_frac_90   11894.6 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     334.9 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     170.9 us
+  rf2_ranges           kv7         T=8192  r_max=256  low_frac_90      76.3 us
+  rf2_index            kv7         T=8192  r_max=256  low_frac_90     195.1 us
+  rf2_segment          kv7         T=8192  r_max=256  low_frac_90     191.6 us
+  rf2_bucketed_tuned   kv7         T=8192  r_max=256  low_frac_90      98.9 us
+  b1_padded            kv7         T=8192  r_max=256  low_frac_90     159.8 us
+  b3_vllm              kv7         T=8192  r_max=256  low_frac_90     686.0 us
+  b4_slora_copies      kv7         T=8192  r_max=256  low_frac_90    3417.4 us
+  b4_slora_shared      kv7         T=8192  r_max=256  low_frac_90    3593.9 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     171.0 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1119.0 us
+  rf2_ranges           gate_up7    T=8192  r_max=256  low_frac_90     579.5 us
+  rf2_index            gate_up7    T=8192  r_max=256  low_frac_90     855.6 us
+  rf2_segment          gate_up7    T=8192  r_max=256  low_frac_90     850.0 us
+  rf2_bucketed_tuned   gate_up7    T=8192  r_max=256  low_frac_90     580.8 us
+  b1_padded            gate_up7    T=8192  r_max=256  low_frac_90    1108.3 us
+  b3_vllm              gate_up7    T=8192  r_max=256  low_frac_90    1698.8 us
+  b4_slora_copies      gate_up7    T=8192  r_max=256  low_frac_90   50756.2 us
+  b4_slora_shared      gate_up7    T=8192  r_max=256  low_frac_90   52334.1 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1118.9 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     908.5 us
+  rf2_ranges           down7       T=8192  r_max=256  low_frac_90     334.2 us
+  rf2_index            down7       T=8192  r_max=256  low_frac_90     980.4 us
+  rf2_segment          down7       T=8192  r_max=256  low_frac_90     973.2 us
+  rf2_bucketed_tuned   down7       T=8192  r_max=256  low_frac_90     438.6 us
+  b1_padded            down7       T=8192  r_max=256  low_frac_90     597.5 us
+  b3_vllm              down7       T=8192  r_max=256  low_frac_90    2387.3 us
+  b4_slora_copies      down7       T=8192  r_max=256  low_frac_90   13577.5 us
+  b4_slora_shared      down7       T=8192  r_max=256  low_frac_90   14524.5 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     909.7 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     375.4 us
+  rf2_ranges           l8_q_o      T=8192  r_max=256  low_frac_90     171.9 us
+  rf2_index            l8_q_o      T=8192  r_max=256  low_frac_90     341.9 us
+  rf2_segment          l8_q_o      T=8192  r_max=256  low_frac_90     332.0 us
+  rf2_bucketed_tuned   l8_q_o      T=8192  r_max=256  low_frac_90     187.3 us
+  b1_padded            l8_q_o      T=8192  r_max=256  low_frac_90     359.1 us
+  b3_vllm              l8_q_o      T=8192  r_max=256  low_frac_90     926.1 us
+  b4_slora_copies      l8_q_o      T=8192  r_max=256  low_frac_90   11100.4 us
+  b4_slora_shared      l8_q_o      T=8192  r_max=256  low_frac_90   12364.6 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     377.6 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     212.8 us
+  rf2_ranges           l8_k_v      T=8192  r_max=256  low_frac_90      93.2 us
+  rf2_index            l8_k_v      T=8192  r_max=256  low_frac_90     228.8 us
+  rf2_segment          l8_k_v      T=8192  r_max=256  low_frac_90     224.4 us
+  rf2_bucketed_tuned   l8_k_v      T=8192  r_max=256  low_frac_90     112.8 us
+  b1_padded            l8_k_v      T=8192  r_max=256  low_frac_90     197.8 us
+  b3_vllm              l8_k_v      T=8192  r_max=256  low_frac_90     757.8 us
+  b4_slora_copies      l8_k_v      T=8192  r_max=256  low_frac_90    4566.0 us
+  b4_slora_shared      l8_k_v      T=8192  r_max=256  low_frac_90    4956.8 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     213.6 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     898.9 us
+  rf2_ranges           l8_gate_up  T=8192  r_max=256  low_frac_90     452.9 us
+  rf2_index            l8_gate_up  T=8192  r_max=256  low_frac_90     707.5 us
+  rf2_segment          l8_gate_up  T=8192  r_max=256  low_frac_90     702.7 us
+  rf2_bucketed_tuned   l8_gate_up  T=8192  r_max=256  low_frac_90     461.6 us
+  b1_padded            l8_gate_up  T=8192  r_max=256  low_frac_90     877.3 us
+  b3_vllm              l8_gate_up  T=8192  r_max=256  low_frac_90    1498.5 us
+  b4_slora_copies      l8_gate_up  T=8192  r_max=256  low_frac_90   39024.5 us
+  b4_slora_shared      l8_gate_up  T=8192  r_max=256  low_frac_90   40140.9 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     899.4 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     758.7 us
+  rf2_ranges           l8_down     T=8192  r_max=256  low_frac_90     283.2 us
+  rf2_index            l8_down     T=8192  r_max=256  low_frac_90     796.6 us
+  rf2_segment          l8_down     T=8192  r_max=256  low_frac_90     790.9 us
+  rf2_bucketed_tuned   l8_down     T=8192  r_max=256  low_frac_90     355.1 us
+  b1_padded            l8_down     T=8192  r_max=256  low_frac_90     549.0 us
+  b3_vllm              l8_down     T=8192  r_max=256  low_frac_90    1910.3 us
+  b4_slora_copies      l8_down     T=8192  r_max=256  low_frac_90   12891.1 us
+  b4_slora_shared      l8_down     T=8192  r_max=256  low_frac_90   14174.6 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     765.8 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     332.9 us
+  rf2_ranges           q7_o        T=8192  r_max=256  low_frac_90     156.2 us
+  rf2_index            q7_o        T=8192  r_max=256  low_frac_90     305.0 us
+  rf2_segment          q7_o        T=8192  r_max=256  low_frac_90     300.4 us
+  rf2_bucketed_tuned   q7_o        T=8192  r_max=256  low_frac_90     167.7 us
+  b1_padded            q7_o        T=8192  r_max=256  low_frac_90     321.5 us
+  b3_vllm              q7_o        T=8192  r_max=256  low_frac_90     849.5 us
+  b4_slora_copies      q7_o        T=8192  r_max=256  low_frac_90   11106.0 us
+  b4_slora_shared      q7_o        T=8192  r_max=256  low_frac_90   11896.4 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     332.7 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     171.3 us
+  rf2_ranges           kv7         T=8192  r_max=256  low_frac_90      76.1 us
+  rf2_index            kv7         T=8192  r_max=256  low_frac_90     194.6 us
+  rf2_segment          kv7         T=8192  r_max=256  low_frac_90     190.7 us
+  rf2_bucketed_tuned   kv7         T=8192  r_max=256  low_frac_90      98.8 us
+  b1_padded            kv7         T=8192  r_max=256  low_frac_90     158.9 us
+  b3_vllm              kv7         T=8192  r_max=256  low_frac_90     686.2 us
+  b4_slora_copies      kv7         T=8192  r_max=256  low_frac_90    3419.6 us
+  b4_slora_shared      kv7         T=8192  r_max=256  low_frac_90    3593.7 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     171.2 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1118.2 us
+  rf2_ranges           gate_up7    T=8192  r_max=256  low_frac_90     579.5 us
+  rf2_index            gate_up7    T=8192  r_max=256  low_frac_90     856.0 us
+  rf2_segment          gate_up7    T=8192  r_max=256  low_frac_90     850.0 us
+  rf2_bucketed_tuned   gate_up7    T=8192  r_max=256  low_frac_90     580.4 us
+  b1_padded            gate_up7    T=8192  r_max=256  low_frac_90    1108.3 us
+  b3_vllm              gate_up7    T=8192  r_max=256  low_frac_90    1699.3 us
+  b4_slora_copies      gate_up7    T=8192  r_max=256  low_frac_90   50760.1 us
+  b4_slora_shared      gate_up7    T=8192  r_max=256  low_frac_90   52356.1 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1118.4 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     906.9 us
+  rf2_ranges           down7       T=8192  r_max=256  low_frac_90     333.3 us
+  rf2_index            down7       T=8192  r_max=256  low_frac_90     980.6 us
+  rf2_segment          down7       T=8192  r_max=256  low_frac_90     973.0 us
+  rf2_bucketed_tuned   down7       T=8192  r_max=256  low_frac_90     438.7 us
+  b1_padded            down7       T=8192  r_max=256  low_frac_90     598.3 us
+  b3_vllm              down7       T=8192  r_max=256  low_frac_90    2385.8 us
+  b4_slora_copies      down7       T=8192  r_max=256  low_frac_90   13585.5 us
+  b4_slora_shared      down7       T=8192  r_max=256  low_frac_90   14529.1 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     910.9 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     379.0 us
+  rf2_ranges           l8_q_o      T=8192  r_max=256  low_frac_90     171.8 us
+  rf2_index            l8_q_o      T=8192  r_max=256  low_frac_90     341.6 us
+  rf2_segment          l8_q_o      T=8192  r_max=256  low_frac_90     336.8 us
+  rf2_bucketed_tuned   l8_q_o      T=8192  r_max=256  low_frac_90     188.1 us
+  b1_padded            l8_q_o      T=8192  r_max=256  low_frac_90     356.4 us
+  b3_vllm              l8_q_o      T=8192  r_max=256  low_frac_90     922.2 us
+  b4_slora_copies      l8_q_o      T=8192  r_max=256  low_frac_90   11106.2 us
+  b4_slora_shared      l8_q_o      T=8192  r_max=256  low_frac_90   12350.5 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     377.9 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     214.9 us
+  rf2_ranges           l8_k_v      T=8192  r_max=256  low_frac_90      93.2 us
+  rf2_index            l8_k_v      T=8192  r_max=256  low_frac_90     228.5 us
+  rf2_segment          l8_k_v      T=8192  r_max=256  low_frac_90     224.1 us
+  rf2_bucketed_tuned   l8_k_v      T=8192  r_max=256  low_frac_90     112.7 us
+  b1_padded            l8_k_v      T=8192  r_max=256  low_frac_90     196.5 us
+  b3_vllm              l8_k_v      T=8192  r_max=256  low_frac_90     757.0 us
+  b4_slora_copies      l8_k_v      T=8192  r_max=256  low_frac_90    4564.8 us
+  b4_slora_shared      l8_k_v      T=8192  r_max=256  low_frac_90    4958.7 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     214.4 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     897.3 us
+  rf2_ranges           l8_gate_up  T=8192  r_max=256  low_frac_90     455.8 us
+  rf2_index            l8_gate_up  T=8192  r_max=256  low_frac_90     707.3 us
+  rf2_segment          l8_gate_up  T=8192  r_max=256  low_frac_90     703.4 us
+  rf2_bucketed_tuned   l8_gate_up  T=8192  r_max=256  low_frac_90     461.5 us
+  b1_padded            l8_gate_up  T=8192  r_max=256  low_frac_90     879.3 us
+  b3_vllm              l8_gate_up  T=8192  r_max=256  low_frac_90    1499.0 us
+  b4_slora_copies      l8_gate_up  T=8192  r_max=256  low_frac_90   39025.8 us
+  b4_slora_shared      l8_gate_up  T=8192  r_max=256  low_frac_90   40215.6 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     898.7 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     762.1 us
+  rf2_ranges           l8_down     T=8192  r_max=256  low_frac_90     283.4 us
+  rf2_index            l8_down     T=8192  r_max=256  low_frac_90     797.1 us
+  rf2_segment          l8_down     T=8192  r_max=256  low_frac_90     791.2 us
+  rf2_bucketed_tuned   l8_down     T=8192  r_max=256  low_frac_90     355.2 us
+  b1_padded            l8_down     T=8192  r_max=256  low_frac_90     550.4 us
+  b3_vllm              l8_down     T=8192  r_max=256  low_frac_90    1923.4 us
+  b4_slora_copies      l8_down     T=8192  r_max=256  low_frac_90   12891.0 us
+  b4_slora_shared      l8_down     T=8192  r_max=256  low_frac_90   14205.1 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     763.5 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     334.8 us
+  rf2_ranges           q7_o        T=8192  r_max=256  low_frac_90     156.0 us
+  rf2_index            q7_o        T=8192  r_max=256  low_frac_90     305.1 us
+  rf2_segment          q7_o        T=8192  r_max=256  low_frac_90     300.6 us
+  rf2_bucketed_tuned   q7_o        T=8192  r_max=256  low_frac_90     166.6 us
+  b1_padded            q7_o        T=8192  r_max=256  low_frac_90     321.4 us
+  b3_vllm              q7_o        T=8192  r_max=256  low_frac_90     849.5 us
+  b4_slora_copies      q7_o        T=8192  r_max=256  low_frac_90   11102.0 us
+  b4_slora_shared      q7_o        T=8192  r_max=256  low_frac_90   11898.6 us
+  rf1_fused            q7_o        T=8192  r_max=256  low_frac_90     335.5 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     171.7 us
+  rf2_ranges           kv7         T=8192  r_max=256  low_frac_90      75.5 us
+  rf2_index            kv7         T=8192  r_max=256  low_frac_90     194.5 us
+  rf2_segment          kv7         T=8192  r_max=256  low_frac_90     191.1 us
+  rf2_bucketed_tuned   kv7         T=8192  r_max=256  low_frac_90      98.9 us
+  b1_padded            kv7         T=8192  r_max=256  low_frac_90     159.6 us
+  b3_vllm              kv7         T=8192  r_max=256  low_frac_90     686.5 us
+  b4_slora_copies      kv7         T=8192  r_max=256  low_frac_90    3417.5 us
+  b4_slora_shared      kv7         T=8192  r_max=256  low_frac_90    3594.0 us
+  rf1_fused            kv7         T=8192  r_max=256  low_frac_90     171.3 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1116.5 us
+  rf2_ranges           gate_up7    T=8192  r_max=256  low_frac_90     579.4 us
+  rf2_index            gate_up7    T=8192  r_max=256  low_frac_90     853.7 us
+  rf2_segment          gate_up7    T=8192  r_max=256  low_frac_90     849.6 us
+  rf2_bucketed_tuned   gate_up7    T=8192  r_max=256  low_frac_90     579.5 us
+  b1_padded            gate_up7    T=8192  r_max=256  low_frac_90    1108.9 us
+  b3_vllm              gate_up7    T=8192  r_max=256  low_frac_90    1707.4 us
+  b4_slora_copies      gate_up7    T=8192  r_max=256  low_frac_90   50763.4 us
+  b4_slora_shared      gate_up7    T=8192  r_max=256  low_frac_90   52389.7 us
+  rf1_fused            gate_up7    T=8192  r_max=256  low_frac_90    1117.0 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     904.1 us
+  rf2_ranges           down7       T=8192  r_max=256  low_frac_90     333.8 us
+  rf2_index            down7       T=8192  r_max=256  low_frac_90     979.8 us
+  rf2_segment          down7       T=8192  r_max=256  low_frac_90     972.6 us
+  rf2_bucketed_tuned   down7       T=8192  r_max=256  low_frac_90     437.1 us
+  b1_padded            down7       T=8192  r_max=256  low_frac_90     599.9 us
+  b3_vllm              down7       T=8192  r_max=256  low_frac_90    2391.5 us
+  b4_slora_copies      down7       T=8192  r_max=256  low_frac_90   13589.3 us
+  b4_slora_shared      down7       T=8192  r_max=256  low_frac_90   14533.2 us
+  rf1_fused            down7       T=8192  r_max=256  low_frac_90     908.0 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     376.1 us
+  rf2_ranges           l8_q_o      T=8192  r_max=256  low_frac_90     172.0 us
+  rf2_index            l8_q_o      T=8192  r_max=256  low_frac_90     341.9 us
+  rf2_segment          l8_q_o      T=8192  r_max=256  low_frac_90     337.9 us
+  rf2_bucketed_tuned   l8_q_o      T=8192  r_max=256  low_frac_90     188.7 us
+  b1_padded            l8_q_o      T=8192  r_max=256  low_frac_90     356.8 us
+  b3_vllm              l8_q_o      T=8192  r_max=256  low_frac_90     923.0 us
+  b4_slora_copies      l8_q_o      T=8192  r_max=256  low_frac_90   11109.4 us
+  b4_slora_shared      l8_q_o      T=8192  r_max=256  low_frac_90   12348.6 us
+  rf1_fused            l8_q_o      T=8192  r_max=256  low_frac_90     376.1 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     213.0 us
+  rf2_ranges           l8_k_v      T=8192  r_max=256  low_frac_90      93.1 us
+  rf2_index            l8_k_v      T=8192  r_max=256  low_frac_90     228.7 us
+  rf2_segment          l8_k_v      T=8192  r_max=256  low_frac_90     224.4 us
+  rf2_bucketed_tuned   l8_k_v      T=8192  r_max=256  low_frac_90     112.8 us
+  b1_padded            l8_k_v      T=8192  r_max=256  low_frac_90     197.1 us
+  b3_vllm              l8_k_v      T=8192  r_max=256  low_frac_90     757.2 us
+  b4_slora_copies      l8_k_v      T=8192  r_max=256  low_frac_90    4564.4 us
+  b4_slora_shared      l8_k_v      T=8192  r_max=256  low_frac_90    4959.6 us
+  rf1_fused            l8_k_v      T=8192  r_max=256  low_frac_90     213.5 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     896.9 us
+  rf2_ranges           l8_gate_up  T=8192  r_max=256  low_frac_90     453.2 us
+  rf2_index            l8_gate_up  T=8192  r_max=256  low_frac_90     708.7 us
+  rf2_segment          l8_gate_up  T=8192  r_max=256  low_frac_90     703.2 us
+  rf2_bucketed_tuned   l8_gate_up  T=8192  r_max=256  low_frac_90     460.5 us
+  b1_padded            l8_gate_up  T=8192  r_max=256  low_frac_90     879.4 us
+  b3_vllm              l8_gate_up  T=8192  r_max=256  low_frac_90    1498.2 us
+  b4_slora_copies      l8_gate_up  T=8192  r_max=256  low_frac_90   39024.6 us
+  b4_slora_shared      l8_gate_up  T=8192  r_max=256  low_frac_90   40203.6 us
+  rf1_fused            l8_gate_up  T=8192  r_max=256  low_frac_90     899.1 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     763.6 us
+  rf2_ranges           l8_down     T=8192  r_max=256  low_frac_90     283.5 us
+  rf2_index            l8_down     T=8192  r_max=256  low_frac_90     796.1 us
+  rf2_segment          l8_down     T=8192  r_max=256  low_frac_90     790.8 us
+  rf2_bucketed_tuned   l8_down     T=8192  r_max=256  low_frac_90     355.6 us
+  b1_padded            l8_down     T=8192  r_max=256  low_frac_90     550.7 us
+  b3_vllm              l8_down     T=8192  r_max=256  low_frac_90    1928.4 us
+  b4_slora_copies      l8_down     T=8192  r_max=256  low_frac_90   12888.0 us
+  b4_slora_shared      l8_down     T=8192  r_max=256  low_frac_90   14205.0 us
+  rf1_fused            l8_down     T=8192  r_max=256  low_frac_90     765.9 us
+prepare cost (single) -> results/a100_2026-11-29_single_final/raw/single_shapes_r256-t1-rest-prepare.csv
+  prepare-cost decode D=32 r256 random s0 T=8192: sorted path 215 us host
+  prepare-cost decode D=32 r256 random s0 T=8192: sorted path 210 us host
+  prepare-cost decode D=32 r256 random s0 T=8192: sorted path 217 us host
+  prepare-cost decode D=32 r256 random s0 T=8192: sorted path 214 us host
+  prepare-cost decode D=32 r256 random s0 T=8192: sorted path 214 us host
+  prepare-cost decode D=32 r256 random s0 T=8192: sorted path 219 us host
+  prepare-cost decode D=32 r256 random s0 T=8192: sorted path 218 us host
+  prepare-cost decode D=32 r256 random s0 T=8192: sorted path 216 us host
+  prepare-cost decode D=32 r256 random s1 T=8192: sorted path 210 us host
+  prepare-cost decode D=32 r256 random s1 T=8192: sorted path 210 us host
+  prepare-cost decode D=32 r256 random s1 T=8192: sorted path 205 us host
+  prepare-cost decode D=32 r256 random s1 T=8192: sorted path 210 us host
+  prepare-cost decode D=32 r256 random s1 T=8192: sorted path 210 us host
+  prepare-cost decode D=32 r256 random s1 T=8192: sorted path 211 us host
+  prepare-cost decode D=32 r256 random s1 T=8192: sorted path 211 us host
+  prepare-cost decode D=32 r256 random s1 T=8192: sorted path 210 us host
+  prepare-cost decode D=32 r256 random s2 T=8192: sorted path 214 us host
+  prepare-cost decode D=32 r256 random s2 T=8192: sorted path 219 us host
+  prepare-cost decode D=32 r256 random s2 T=8192: sorted path 208 us host
+  prepare-cost decode D=32 r256 random s2 T=8192: sorted path 216 us host
+  prepare-cost decode D=32 r256 random s2 T=8192: sorted path 214 us host
+  prepare-cost decode D=32 r256 random s2 T=8192: sorted path 213 us host
+  prepare-cost decode D=32 r256 random s2 T=8192: sorted path 216 us host
+  prepare-cost decode D=32 r256 random s2 T=8192: sorted path 215 us host
+  prepare-cost decode D=32 r256 sorted s0 T=8192: sorted path 207 us host
+  prepare-cost decode D=32 r256 sorted s0 T=8192: sorted path 212 us host
+  prepare-cost decode D=32 r256 sorted s0 T=8192: sorted path 207 us host
+  prepare-cost decode D=32 r256 sorted s0 T=8192: sorted path 208 us host
+  prepare-cost decode D=32 r256 sorted s0 T=8192: sorted path 206 us host
+  prepare-cost decode D=32 r256 sorted s0 T=8192: sorted path 207 us host
+  prepare-cost decode D=32 r256 sorted s0 T=8192: sorted path 212 us host
+  prepare-cost decode D=32 r256 sorted s0 T=8192: sorted path 205 us host
+  prepare-cost decode D=32 r256 sorted s1 T=8192: sorted path 212 us host
+  prepare-cost decode D=32 r256 sorted s1 T=8192: sorted path 207 us host
+  prepare-cost decode D=32 r256 sorted s1 T=8192: sorted path 207 us host
+  prepare-cost decode D=32 r256 sorted s1 T=8192: sorted path 191 us host
+  prepare-cost decode D=32 r256 sorted s1 T=8192: sorted path 187 us host
+  prepare-cost decode D=32 r256 sorted s1 T=8192: sorted path 201 us host
+  prepare-cost decode D=32 r256 sorted s1 T=8192: sorted path 208 us host
+  prepare-cost decode D=32 r256 sorted s1 T=8192: sorted path 197 us host
+  prepare-cost decode D=32 r256 sorted s2 T=8192: sorted path 205 us host
+  prepare-cost decode D=32 r256 sorted s2 T=8192: sorted path 200 us host
+  prepare-cost decode D=32 r256 sorted s2 T=8192: sorted path 192 us host
+  prepare-cost decode D=32 r256 sorted s2 T=8192: sorted path 206 us host
+  prepare-cost decode D=32 r256 sorted s2 T=8192: sorted path 201 us host
+  prepare-cost decode D=32 r256 sorted s2 T=8192: sorted path 207 us host
+  prepare-cost decode D=32 r256 sorted s2 T=8192: sorted path 207 us host
+  prepare-cost decode D=32 r256 sorted s2 T=8192: sorted path 208 us host
+wrote 672 rows -> results/a100_2026-11-29_single_final/raw/single_shapes_r256-t1-rest-prepare.csv

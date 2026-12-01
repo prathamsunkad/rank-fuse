@@ -1,0 +1,281 @@
+---------------------------------------
+Begin Slurm Prolog: Nov-27-2026 14:08:24
+Job ID:    7385227
+User ID:   psunkad3
+Account:   cse
+Job name:  rf-final
+Partition: coc-gpu
+QOS:       coc-ice
+---------------------------------------
+job 7385227 on atl1-1-03-007-35-0.pace.gatech.edu at 2026-11-27T14:08:28-05:00, MODE=smoke RMAX=
+name, driver_version, memory.total [MiB], clocks.max.sm [MHz], clocks.max.memory [MHz]
+NVIDIA A100-PCIE-40GB, 615.71.09, 40960 MiB, 1410 MHz, 1215 MHz
+rankfuse.__file__ /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/rankfuse/__init__.py
+torch 2.13.0+cu130 cuda 13.0 triton 3.7.1
+vllm 0.32.0
+device_name 'NVIDIA A100-PCIE-40GB' sm 8.0 SMs 108 mem_GiB 39.5
+max_shared_mem (triton) 166912
+tuned table: TUNED_GPU 'NVIDIA A100 80GB PCIe' entries 12 applies on this GPU False
+rankfuse_multi.MULTI_TUNED False MULTI_SPLIT_RULE True
+TORCH_EXTENSIONS_DIR /home/hice1/psunkad3/scratch/rankfuse/torch_ext/final_sweep
+git HEAD 1eb19c0 branch pratham/newmultiadapter; kernels last changed e47a27c
+uncommitted tracked diff: 
+sha256 rankfuse_fused.py 6c686e67f2046e02 rankfuse_multi.py 9f2b7cc608977513 bgmv_config.h bc4f01aa9745e302
+device is 'NVIDIA A100-PCIE-40GB', not 'NVIDIA A100 80GB PCIe'
+S-LoRA ext built/loaded in 105s
+== tests/test_multi_correctness.py
+SKIPPED [12] tests/test_multi_correctness.py:53: b4_multi_copies does not support merged slices
+SKIPPED [12] tests/test_multi_correctness.py:53: b4_multi_shared does not support merged slices
+6742 passed, 24 skipped in 187.44s (0:03:07)
+== tests/test_multi_graphs.py
+........................................................                 [100%]
+56 passed in 11.75s
+== tests/test_slora_bgmv.py
+........................................................................ [ 98%]
+.......                                                                  [100%]
+511 passed in 11.35s
+== tests/test_multi_rmax.py
+SKIPPED [96] tests/test_multi_rmax.py:51: S-LoRA bgmv: delta width 128 must be below h_in and h_out (got 896 -> 128)
+SKIPPED [96] tests/test_multi_rmax.py:51: S-LoRA bgmv: delta width 256 must be below h_in and h_out (got 896 -> 128)
+4166 passed, 192 skipped in 175.33s (0:02:55)
+== tests/test_multi_v2.py
+........................................................................ [ 96%]
+....................                                                     [100%]
+596 passed in 160.63s (0:02:40)
+== tests/test_multi_v2_rf2.py
+........................................................................ [ 95%]
+.......................................................................  [100%]
+1727 passed in 191.83s (0:03:11)
+== tests/test_multi_v2_replay.py
+.........................                                                [100%]
+25 passed in 4.83s
+24 workloads x 9 impls on NVIDIA A100-PCIE-40GB -> results/a100_2026-11-27_multi_final/source/smoke-smoke-7385227.jsonl
+  rf1_ma             4096x4096  decode-1     N=1    uniform  uniform   shuffled   act=1         16.1 us
+  rf2_ma_splitk      4096x4096  decode-1     N=1    uniform  uniform   shuffled   act=1         16.1 us
+  rf2_ma_bucketed    4096x4096  decode-1     N=1    uniform  uniform   shuffled   act=1         15.9 us
+  rf2_ma_widths      4096x4096  decode-1     N=1    uniform  uniform   shuffled   act=1         16.1 us
+  rf1_ma_legacy      4096x4096  decode-1     N=1    uniform  uniform   shuffled   act=1         14.3 us
+  b1_multi           4096x4096  decode-1     N=1    uniform  uniform   shuffled   act=1         33.7 us
+Using default LoRA kernel configs
+  b3_multi           4096x4096  decode-1     N=1    uniform  uniform   shuffled   act=1         49.5 us
+  b4_multi_copies    4096x4096  decode-1     N=1    uniform  uniform   shuffled   act=1         18.0 us
+  b4_multi_shared    4096x4096  decode-1     N=1    uniform  uniform   shuffled   act=1         21.3 us
+  rf1_ma             4096x4096  decode-1     N=1    uniform  all_max   shuffled   act=1         40.0 us
+  rf2_ma_splitk      4096x4096  decode-1     N=1    uniform  all_max   shuffled   act=1         41.0 us
+  rf2_ma_bucketed    4096x4096  decode-1     N=1    uniform  all_max   shuffled   act=1         40.0 us
+  rf2_ma_widths      4096x4096  decode-1     N=1    uniform  all_max   shuffled   act=1         41.0 us
+  rf1_ma_legacy      4096x4096  decode-1     N=1    uniform  all_max   shuffled   act=1         37.3 us
+  b1_multi           4096x4096  decode-1     N=1    uniform  all_max   shuffled   act=1         45.5 us
+  b3_multi           4096x4096  decode-1     N=1    uniform  all_max   shuffled   act=1         48.3 us
+  b4_multi_copies    4096x4096  decode-1     N=1    uniform  all_max   shuffled   act=1         23.2 us
+  b4_multi_shared    4096x4096  decode-1     N=1    uniform  all_max   shuffled   act=1         21.3 us
+  rf1_ma             4096x4096  decode-1     N=16   uniform  uniform   shuffled   act=1         10.0 us
+  rf2_ma_splitk      4096x4096  decode-1     N=16   uniform  uniform   shuffled   act=1         10.6 us
+  rf2_ma_bucketed    4096x4096  decode-1     N=16   uniform  uniform   shuffled   act=1          9.8 us
+  rf2_ma_widths      4096x4096  decode-1     N=16   uniform  uniform   shuffled   act=1         10.2 us
+  rf1_ma_legacy      4096x4096  decode-1     N=16   uniform  uniform   shuffled   act=1          9.3 us
+  b1_multi           4096x4096  decode-1     N=16   uniform  uniform   shuffled   act=1         22.0 us
+  b3_multi           4096x4096  decode-1     N=16   uniform  uniform   shuffled   act=1         30.3 us
+  b4_multi_copies    4096x4096  decode-1     N=16   uniform  uniform   shuffled   act=1         12.1 us
+  b4_multi_shared    4096x4096  decode-1     N=16   uniform  uniform   shuffled   act=1         13.4 us
+  rf1_ma             4096x4096  decode-1     N=16   uniform  all_max   shuffled   act=1         25.8 us
+  rf2_ma_splitk      4096x4096  decode-1     N=16   uniform  all_max   shuffled   act=1         25.6 us
+  rf2_ma_bucketed    4096x4096  decode-1     N=16   uniform  all_max   shuffled   act=1         26.2 us
+  rf2_ma_widths      4096x4096  decode-1     N=16   uniform  all_max   shuffled   act=1         24.1 us
+  rf1_ma_legacy      4096x4096  decode-1     N=16   uniform  all_max   shuffled   act=1         22.0 us
+  b1_multi           4096x4096  decode-1     N=16   uniform  all_max   shuffled   act=1         27.1 us
+  b3_multi           4096x4096  decode-1     N=16   uniform  all_max   shuffled   act=1         27.1 us
+  b4_multi_copies    4096x4096  decode-1     N=16   uniform  all_max   shuffled   act=1         13.9 us
+  b4_multi_shared    4096x4096  decode-1     N=16   uniform  all_max   shuffled   act=1         14.4 us
+  rf1_ma             gate_up7   decode-1     N=1    uniform  uniform   shuffled   act=1          9.7 us
+  rf2_ma_splitk      gate_up7   decode-1     N=1    uniform  uniform   shuffled   act=1          9.5 us
+  rf2_ma_bucketed    gate_up7   decode-1     N=1    uniform  uniform   shuffled   act=1          9.6 us
+  rf2_ma_widths      gate_up7   decode-1     N=1    uniform  uniform   shuffled   act=1          8.7 us
+  rf1_ma_legacy      gate_up7   decode-1     N=1    uniform  uniform   shuffled   act=1          8.6 us
+  b1_multi           gate_up7   decode-1     N=1    uniform  uniform   shuffled   act=1         19.9 us
+  b3_multi           gate_up7   decode-1     N=1    uniform  uniform   shuffled   act=1         54.6 us
+  b4_multi_copies    gate_up7   decode-1     N=1    uniform  uniform   shuffled   act=1         15.6 us
+  b4_multi_shared    gate_up7   decode-1     N=1    uniform  uniform   shuffled   act=1         22.6 us
+  rf1_ma             gate_up7   decode-1     N=1    uniform  all_max   shuffled   act=1         30.4 us
+  rf2_ma_splitk      gate_up7   decode-1     N=1    uniform  all_max   shuffled   act=1         31.0 us
+  rf2_ma_bucketed    gate_up7   decode-1     N=1    uniform  all_max   shuffled   act=1         30.1 us
+  rf2_ma_widths      gate_up7   decode-1     N=1    uniform  all_max   shuffled   act=1         30.9 us
+  rf1_ma_legacy      gate_up7   decode-1     N=1    uniform  all_max   shuffled   act=1         43.5 us
+  b1_multi           gate_up7   decode-1     N=1    uniform  all_max   shuffled   act=1         57.4 us
+  b3_multi           gate_up7   decode-1     N=1    uniform  all_max   shuffled   act=1        111.3 us
+  b4_multi_copies    gate_up7   decode-1     N=1    uniform  all_max   shuffled   act=1         40.6 us
+  b4_multi_shared    gate_up7   decode-1     N=1    uniform  all_max   shuffled   act=1         40.6 us
+  rf1_ma             gate_up7   decode-1     N=16   uniform  uniform   shuffled   act=1         10.0 us
+  rf2_ma_splitk      gate_up7   decode-1     N=16   uniform  uniform   shuffled   act=1          9.9 us
+  rf2_ma_bucketed    gate_up7   decode-1     N=16   uniform  uniform   shuffled   act=1         11.3 us
+  rf2_ma_widths      gate_up7   decode-1     N=16   uniform  uniform   shuffled   act=1         10.0 us
+  rf1_ma_legacy      gate_up7   decode-1     N=16   uniform  uniform   shuffled   act=1          8.7 us
+  b1_multi           gate_up7   decode-1     N=16   uniform  uniform   shuffled   act=1         21.3 us
+  b3_multi           gate_up7   decode-1     N=16   uniform  uniform   shuffled   act=1         59.7 us
+  b4_multi_copies    gate_up7   decode-1     N=16   uniform  uniform   shuffled   act=1         15.6 us
+  b4_multi_shared    gate_up7   decode-1     N=16   uniform  uniform   shuffled   act=1         23.4 us
+  rf1_ma             gate_up7   decode-1     N=16   uniform  all_max   shuffled   act=1         30.2 us
+  rf2_ma_splitk      gate_up7   decode-1     N=16   uniform  all_max   shuffled   act=1         31.2 us
+  rf2_ma_bucketed    gate_up7   decode-1     N=16   uniform  all_max   shuffled   act=1         29.7 us
+  rf2_ma_widths      gate_up7   decode-1     N=16   uniform  all_max   shuffled   act=1         31.3 us
+  rf1_ma_legacy      gate_up7   decode-1     N=16   uniform  all_max   shuffled   act=1         29.1 us
+  b1_multi           gate_up7   decode-1     N=16   uniform  all_max   shuffled   act=1         36.8 us
+  b3_multi           gate_up7   decode-1     N=16   uniform  all_max   shuffled   act=1         61.8 us
+  b4_multi_copies    gate_up7   decode-1     N=16   uniform  all_max   shuffled   act=1         25.1 us
+  b4_multi_shared    gate_up7   decode-1     N=16   uniform  all_max   shuffled   act=1         24.6 us
+  rf1_ma             4096x4096  decode-32    N=1    uniform  uniform   shuffled   act=1         32.8 us
+  rf2_ma_splitk      4096x4096  decode-32    N=1    uniform  uniform   shuffled   act=1         31.8 us
+  rf2_ma_bucketed    4096x4096  decode-32    N=1    uniform  uniform   shuffled   act=1         27.9 us
+  rf2_ma_widths      4096x4096  decode-32    N=1    uniform  uniform   shuffled   act=1         24.0 us
+  rf1_ma_legacy      4096x4096  decode-32    N=1    uniform  uniform   shuffled   act=1         28.9 us
+  b1_multi           4096x4096  decode-32    N=1    uniform  uniform   shuffled   act=1         31.4 us
+  b3_multi           4096x4096  decode-32    N=1    uniform  uniform   shuffled   act=1         77.3 us
+  b4_multi_copies    4096x4096  decode-32    N=1    uniform  uniform   shuffled   act=1         66.6 us
+  b4_multi_shared    4096x4096  decode-32    N=1    uniform  uniform   shuffled   act=1         66.3 us
+  rf1_ma             4096x4096  decode-32    N=1    uniform  all_max   shuffled   act=1         32.8 us
+  rf2_ma_splitk      4096x4096  decode-32    N=1    uniform  all_max   shuffled   act=1         33.1 us
+  rf2_ma_bucketed    4096x4096  decode-32    N=1    uniform  all_max   shuffled   act=1         33.8 us
+  rf2_ma_widths      4096x4096  decode-32    N=1    uniform  all_max   shuffled   act=1         33.2 us
+  rf1_ma_legacy      4096x4096  decode-32    N=1    uniform  all_max   shuffled   act=1         29.3 us
+  b1_multi           4096x4096  decode-32    N=1    uniform  all_max   shuffled   act=1         31.4 us
+  b3_multi           4096x4096  decode-32    N=1    uniform  all_max   shuffled   act=1         26.3 us
+  b4_multi_copies    4096x4096  decode-32    N=1    uniform  all_max   shuffled   act=1         90.8 us
+  b4_multi_shared    4096x4096  decode-32    N=1    uniform  all_max   shuffled   act=1         87.0 us
+  rf1_ma             4096x4096  decode-32    N=16   uniform  uniform   shuffled   act=11        48.7 us
+  rf2_ma_splitk      4096x4096  decode-32    N=16   uniform  uniform   shuffled   act=11        44.1 us
+  rf2_ma_bucketed    4096x4096  decode-32    N=16   uniform  uniform   shuffled   act=11        45.4 us
+  rf2_ma_widths      4096x4096  decode-32    N=16   uniform  uniform   shuffled   act=11        48.6 us
+  rf1_ma_legacy      4096x4096  decode-32    N=16   uniform  uniform   shuffled   act=11        47.5 us
+  b1_multi           4096x4096  decode-32    N=16   uniform  uniform   shuffled   act=11       338.8 us
+  b3_multi           4096x4096  decode-32    N=16   uniform  uniform   shuffled   act=11       225.1 us
+  b4_multi_copies    4096x4096  decode-32    N=16   uniform  uniform   shuffled   act=11        84.0 us
+  b4_multi_shared    4096x4096  decode-32    N=16   uniform  uniform   shuffled   act=11        87.8 us
+  rf1_ma             4096x4096  decode-32    N=16   uniform  all_max   shuffled   act=11        64.1 us
+  rf2_ma_splitk      4096x4096  decode-32    N=16   uniform  all_max   shuffled   act=11        65.1 us
+  rf2_ma_bucketed    4096x4096  decode-32    N=16   uniform  all_max   shuffled   act=11        64.1 us
+  rf2_ma_widths      4096x4096  decode-32    N=16   uniform  all_max   shuffled   act=11        64.9 us
+  rf1_ma_legacy      4096x4096  decode-32    N=16   uniform  all_max   shuffled   act=11        62.5 us
+  b1_multi           4096x4096  decode-32    N=16   uniform  all_max   shuffled   act=11       363.6 us
+  b3_multi           4096x4096  decode-32    N=16   uniform  all_max   shuffled   act=11        94.1 us
+  b4_multi_copies    4096x4096  decode-32    N=16   uniform  all_max   shuffled   act=11       105.3 us
+  b4_multi_shared    4096x4096  decode-32    N=16   uniform  all_max   shuffled   act=11       107.9 us
+  rf1_ma             gate_up7   decode-32    N=1    uniform  uniform   shuffled   act=1         54.9 us
+  rf2_ma_splitk      gate_up7   decode-32    N=1    uniform  uniform   shuffled   act=1         42.8 us
+  rf2_ma_bucketed    gate_up7   decode-32    N=1    uniform  uniform   shuffled   act=1         37.7 us
+  rf2_ma_widths      gate_up7   decode-32    N=1    uniform  uniform   shuffled   act=1         39.8 us
+  rf1_ma_legacy      gate_up7   decode-32    N=1    uniform  uniform   shuffled   act=1         49.9 us
+  b1_multi           gate_up7   decode-32    N=1    uniform  uniform   shuffled   act=1         49.9 us
+  b3_multi           gate_up7   decode-32    N=1    uniform  uniform   shuffled   act=1        172.7 us
+  b4_multi_copies    gate_up7   decode-32    N=1    uniform  uniform   shuffled   act=1        234.3 us
+  b4_multi_shared    gate_up7   decode-32    N=1    uniform  uniform   shuffled   act=1        223.4 us
+  rf1_ma             gate_up7   decode-32    N=1    uniform  all_max   shuffled   act=1         54.7 us
+  rf2_ma_splitk      gate_up7   decode-32    N=1    uniform  all_max   shuffled   act=1         56.0 us
+  rf2_ma_bucketed    gate_up7   decode-32    N=1    uniform  all_max   shuffled   act=1         54.6 us
+  rf2_ma_widths      gate_up7   decode-32    N=1    uniform  all_max   shuffled   act=1         55.8 us
+  rf1_ma_legacy      gate_up7   decode-32    N=1    uniform  all_max   shuffled   act=1         50.1 us
+  b1_multi           gate_up7   decode-32    N=1    uniform  all_max   shuffled   act=1         50.0 us
+  b3_multi           gate_up7   decode-32    N=1    uniform  all_max   shuffled   act=1         39.5 us
+  b4_multi_copies    gate_up7   decode-32    N=1    uniform  all_max   shuffled   act=1        242.5 us
+  b4_multi_shared    gate_up7   decode-32    N=1    uniform  all_max   shuffled   act=1        244.0 us
+  rf1_ma             gate_up7   decode-32    N=16   uniform  uniform   shuffled   act=11        95.8 us
+  rf2_ma_splitk      gate_up7   decode-32    N=16   uniform  uniform   shuffled   act=11        92.4 us
+  rf2_ma_bucketed    gate_up7   decode-32    N=16   uniform  uniform   shuffled   act=11       108.1 us
+  rf2_ma_widths      gate_up7   decode-32    N=16   uniform  uniform   shuffled   act=11       105.4 us
+  rf1_ma_legacy      gate_up7   decode-32    N=16   uniform  uniform   shuffled   act=11        94.4 us
+  b1_multi           gate_up7   decode-32    N=16   uniform  uniform   shuffled   act=11       405.9 us
+  b3_multi           gate_up7   decode-32    N=16   uniform  uniform   shuffled   act=11       666.6 us
+  b4_multi_copies    gate_up7   decode-32    N=16   uniform  uniform   shuffled   act=11       282.0 us
+  b4_multi_shared    gate_up7   decode-32    N=16   uniform  uniform   shuffled   act=11       378.9 us
+  rf1_ma             gate_up7   decode-32    N=16   uniform  all_max   shuffled   act=11       127.7 us
+  rf2_ma_splitk      gate_up7   decode-32    N=16   uniform  all_max   shuffled   act=11       128.3 us
+  rf2_ma_bucketed    gate_up7   decode-32    N=16   uniform  all_max   shuffled   act=11       127.4 us
+  rf2_ma_widths      gate_up7   decode-32    N=16   uniform  all_max   shuffled   act=11       128.3 us
+  rf1_ma_legacy      gate_up7   decode-32    N=16   uniform  all_max   shuffled   act=11       124.6 us
+  b1_multi           gate_up7   decode-32    N=16   uniform  all_max   shuffled   act=11       448.5 us
+  b3_multi           gate_up7   decode-32    N=16   uniform  all_max   shuffled   act=11       226.0 us
+  b4_multi_copies    gate_up7   decode-32    N=16   uniform  all_max   shuffled   act=11       391.6 us
+  b4_multi_shared    gate_up7   decode-32    N=16   uniform  all_max   shuffled   act=11       395.8 us
+  rf1_ma             4096x4096  prefill-2048 N=1    uniform  uniform   shuffled   act=1        247.2 us
+  rf2_ma_splitk      4096x4096  prefill-2048 N=1    uniform  uniform   shuffled   act=1        181.0 us
+  rf2_ma_bucketed    4096x4096  prefill-2048 N=1    uniform  uniform   shuffled   act=1        144.5 us
+  rf2_ma_widths      4096x4096  prefill-2048 N=1    uniform  uniform   shuffled   act=1        182.2 us
+  rf1_ma_legacy      4096x4096  prefill-2048 N=1    uniform  uniform   shuffled   act=1        256.6 us
+  b1_multi           4096x4096  prefill-2048 N=1    uniform  uniform   shuffled   act=1        343.8 us
+  b3_multi           4096x4096  prefill-2048 N=1    uniform  uniform   shuffled   act=1        302.5 us
+  b4_multi_copies    4096x4096  prefill-2048 N=1    uniform  uniform   shuffled   act=1       3656.0 us
+  b4_multi_shared    4096x4096  prefill-2048 N=1    uniform  uniform   shuffled   act=1       3812.8 us
+  rf1_ma             4096x4096  prefill-2048 N=1    uniform  all_max   shuffled   act=1        269.7 us
+  rf2_ma_splitk      4096x4096  prefill-2048 N=1    uniform  all_max   shuffled   act=1        267.7 us
+  rf2_ma_bucketed    4096x4096  prefill-2048 N=1    uniform  all_max   shuffled   act=1        265.7 us
+  rf2_ma_widths      4096x4096  prefill-2048 N=1    uniform  all_max   shuffled   act=1        266.1 us
+  rf1_ma_legacy      4096x4096  prefill-2048 N=1    uniform  all_max   shuffled   act=1        257.0 us
+  b1_multi           4096x4096  prefill-2048 N=1    uniform  all_max   shuffled   act=1        280.6 us
+  b3_multi           4096x4096  prefill-2048 N=1    uniform  all_max   shuffled   act=1        183.9 us
+  b4_multi_copies    4096x4096  prefill-2048 N=1    uniform  all_max   shuffled   act=1       4985.4 us
+  b4_multi_shared    4096x4096  prefill-2048 N=1    uniform  all_max   shuffled   act=1       4975.1 us
+  rf1_ma             4096x4096  prefill-2048 N=16   uniform  uniform   shuffled   act=9        248.2 us
+  rf2_ma_splitk      4096x4096  prefill-2048 N=16   uniform  uniform   shuffled   act=9        199.0 us
+  rf2_ma_bucketed    4096x4096  prefill-2048 N=16   uniform  uniform   shuffled   act=9        150.2 us
+  rf2_ma_widths      4096x4096  prefill-2048 N=16   uniform  uniform   shuffled   act=9        200.3 us
+  rf1_ma_legacy      4096x4096  prefill-2048 N=16   uniform  uniform   shuffled   act=9        247.8 us
+  b1_multi           4096x4096  prefill-2048 N=16   uniform  uniform   shuffled   act=9        503.8 us
+  b3_multi           4096x4096  prefill-2048 N=16   uniform  uniform   shuffled   act=9        271.6 us
+  b4_multi_copies    4096x4096  prefill-2048 N=16   uniform  uniform   shuffled   act=9       3658.6 us
+  b4_multi_shared    4096x4096  prefill-2048 N=16   uniform  uniform   shuffled   act=9       3856.9 us
+  rf1_ma             4096x4096  prefill-2048 N=16   uniform  all_max   shuffled   act=9        271.3 us
+  rf2_ma_splitk      4096x4096  prefill-2048 N=16   uniform  all_max   shuffled   act=9        272.2 us
+  rf2_ma_bucketed    4096x4096  prefill-2048 N=16   uniform  all_max   shuffled   act=9        267.1 us
+  rf2_ma_widths      4096x4096  prefill-2048 N=16   uniform  all_max   shuffled   act=9        267.7 us
+  rf1_ma_legacy      4096x4096  prefill-2048 N=16   uniform  all_max   shuffled   act=9        257.7 us
+  b1_multi           4096x4096  prefill-2048 N=16   uniform  all_max   shuffled   act=9        491.2 us
+  b3_multi           4096x4096  prefill-2048 N=16   uniform  all_max   shuffled   act=9        240.3 us
+  b4_multi_copies    4096x4096  prefill-2048 N=16   uniform  all_max   shuffled   act=9       5010.4 us
+  b4_multi_shared    4096x4096  prefill-2048 N=16   uniform  all_max   shuffled   act=9       5015.1 us
+  rf1_ma             gate_up7   prefill-2048 N=1    uniform  uniform   shuffled   act=1        854.2 us
+  rf2_ma_splitk      gate_up7   prefill-2048 N=1    uniform  uniform   shuffled   act=1        603.9 us
+  rf2_ma_bucketed    gate_up7   prefill-2048 N=1    uniform  uniform   shuffled   act=1        480.3 us
+  rf2_ma_widths      gate_up7   prefill-2048 N=1    uniform  uniform   shuffled   act=1        608.2 us
+  rf1_ma_legacy      gate_up7   prefill-2048 N=1    uniform  uniform   shuffled   act=1        859.5 us
+  b1_multi           gate_up7   prefill-2048 N=1    uniform  uniform   shuffled   act=1        966.6 us
+  b3_multi           gate_up7   prefill-2048 N=1    uniform  uniform   shuffled   act=1        438.0 us
+  b4_multi_copies    gate_up7   prefill-2048 N=1    uniform  uniform   shuffled   act=1      13584.9 us
+  b4_multi_shared    gate_up7   prefill-2048 N=1    uniform  uniform   shuffled   act=1      14204.8 us
+  rf1_ma             gate_up7   prefill-2048 N=1    uniform  all_max   shuffled   act=1        898.8 us
+  rf2_ma_splitk      gate_up7   prefill-2048 N=1    uniform  all_max   shuffled   act=1        919.3 us
+  rf2_ma_bucketed    gate_up7   prefill-2048 N=1    uniform  all_max   shuffled   act=1        913.4 us
+  rf2_ma_widths      gate_up7   prefill-2048 N=1    uniform  all_max   shuffled   act=1        931.3 us
+  rf1_ma_legacy      gate_up7   prefill-2048 N=1    uniform  all_max   shuffled   act=1        876.1 us
+  b1_multi           gate_up7   prefill-2048 N=1    uniform  all_max   shuffled   act=1        971.7 us
+  b3_multi           gate_up7   prefill-2048 N=1    uniform  all_max   shuffled   act=1        353.1 us
+  b4_multi_copies    gate_up7   prefill-2048 N=1    uniform  all_max   shuffled   act=1      15356.5 us
+  b4_multi_shared    gate_up7   prefill-2048 N=1    uniform  all_max   shuffled   act=1      15378.7 us
+  rf1_ma             gate_up7   prefill-2048 N=16   uniform  uniform   shuffled   act=9        860.4 us
+  rf2_ma_splitk      gate_up7   prefill-2048 N=16   uniform  uniform   shuffled   act=9        633.9 us
+  rf2_ma_bucketed    gate_up7   prefill-2048 N=16   uniform  uniform   shuffled   act=9        507.2 us
+  rf2_ma_widths      gate_up7   prefill-2048 N=16   uniform  uniform   shuffled   act=9        633.5 us
+  rf1_ma_legacy      gate_up7   prefill-2048 N=16   uniform  uniform   shuffled   act=9        860.2 us
+  b1_multi           gate_up7   prefill-2048 N=16   uniform  uniform   shuffled   act=9       1216.4 us
+  b3_multi           gate_up7   prefill-2048 N=16   uniform  uniform   shuffled   act=9        504.7 us
+  b4_multi_copies    gate_up7   prefill-2048 N=16   uniform  uniform   shuffled   act=9      13619.5 us
+  b4_multi_shared    gate_up7   prefill-2048 N=16   uniform  uniform   shuffled   act=9      14421.4 us
+  rf1_ma             gate_up7   prefill-2048 N=16   uniform  all_max   shuffled   act=9        929.8 us
+  rf2_ma_splitk      gate_up7   prefill-2048 N=16   uniform  all_max   shuffled   act=9        958.7 us
+  rf2_ma_bucketed    gate_up7   prefill-2048 N=16   uniform  all_max   shuffled   act=9        964.0 us
+  rf2_ma_widths      gate_up7   prefill-2048 N=16   uniform  all_max   shuffled   act=9        950.7 us
+  rf1_ma_legacy      gate_up7   prefill-2048 N=16   uniform  all_max   shuffled   act=9        915.7 us
+  b1_multi           gate_up7   prefill-2048 N=16   uniform  all_max   shuffled   act=9       1215.6 us
+  b3_multi           gate_up7   prefill-2048 N=16   uniform  all_max   shuffled   act=9        446.7 us
+  b4_multi_copies    gate_up7   prefill-2048 N=16   uniform  all_max   shuffled   act=9      15474.3 us
+  b4_multi_shared    gate_up7   prefill-2048 N=16   uniform  all_max   shuffled   act=9      15555.1 us
+---------------------------------------
+Begin Slurm Epilog: Nov-27-2026 14:26:28
+Job ID:        7385227
+User ID:       psunkad3
+Account:       cse
+Job name:      rf-final
+Resources:     cpu=8,gres/gpu:a100=1,mem=96G,node=1
+Rsrc Used:     cput=02:24:48,vmem=0,walltime=00:18:06,mem=5602980K,energy_used=0
+Partition:     coc-gpu
+QOS:           coc-ice
+Nodes:         atl1-1-03-007-35-0
+---------------------------------------

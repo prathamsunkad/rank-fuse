@@ -1,0 +1,4 @@
+"ID","Process ID","Process Name","Host Name","Kernel Name","Context","Stream","Block Size","Grid Size","Device","CC","dram__bytes_read.sum","dram__bytes_write.sum","gpu__time_duration.sum","launch__block_size","launch__grid_size","launch__registers_per_thread","lts__t_sector_hit_rate.pct","lts__t_sectors.sum"
+"","","","","","","","","","","","Mbyte","Kbyte","us","","","register/thread","%","sector"
+"0","3766322","python3.11","127.0.0.1","_splitk_shrink_kernel","1","7","(128, 1, 1)","(45, 8, 1)","0","8.0","14.710912","55.936000","20.704000","128","360","148","23.075226","933720.000000"
+"1","3766322","python3.11","127.0.0.1","_splitk_expand_kernel","1","7","(128, 1, 1)","(45, 8, 1)","0","8.0","14.869248","78.976000","29.856000","128","360","112","28.734160","1034041.000000"

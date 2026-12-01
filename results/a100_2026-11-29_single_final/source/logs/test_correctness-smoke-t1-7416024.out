@@ -1,0 +1,86 @@
+....s..............................................................s.... [  3%]
+..........................................................s............. [  6%]
+.................................................s...................... [ 10%]
+........................................s............................... [ 13%]
+...............................s........................................ [ 17%]
+......................s................................................. [ 20%]
+.............s.......................................................... [ 24%]
+....s..............................................................s.... [ 27%]
+..........................................................s............. [ 31%]
+.................................................s...................... [ 34%]
+........................................s............................... [ 38%]
+...............................s........................................ [ 41%]
+......................s................................................. [ 45%]
+.............s.......................................................... [ 48%]
+....s..............................................................s.... [ 52%]
+..........................................................s............. [ 55%]
+.................................................s...................... [ 59%]
+........................................s............................... [ 62%]
+...............................s........................................ [ 66%]
+......................s................................................. [ 69%]
+.............s.......................................................... [ 73%]
+....s..............................................................s.... [ 76%]
+..........................................................s............. [ 80%]
+.................................................s...................... [ 83%]
+........................................s....................s.......... [ 87%]
+...........s.........................................s.................. [ 90%]
+..........FFFFF..FF....sFFFFFFFFFFFFFFFF.....FFFFFFFFFFFFFFFF....sFFFFFF [ 94%]
+FFFFF.FFFF.....FFFFFFFFFFF.FFFF....sFFFFFFFFFFFFFFFF.....FFFFFFFFFFFFFFF [ 97%]
+F....sFF.FFF.FFFFFFFFF....s.F.........F....F                             [100%]Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pytest/__main__.py", line 9, in <module>
+    raise SystemExit(_console_main())
+                     ^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/_pytest/config/__init__.py", line 253, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/_pytest/config/__init__.py", line 229, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+           ^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_execution.py", line 195, in _multicall
+    raise exception
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/_pytest/main.py", line 377, in pytest_cmdline_main
+    return wrap_session(config, _main)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/_pytest/main.py", line 365, in wrap_session
+    config.hook.pytest_sessionfinish(
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+           ^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_execution.py", line 195, in _multicall
+    raise exception
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_execution.py", line 167, in _multicall
+    teardown.throw(exception)
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/_pytest/logging.py", line 888, in pytest_sessionfinish
+    return (yield)
+            ^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_execution.py", line 167, in _multicall
+    teardown.throw(exception)
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/_pytest/terminal.py", line 961, in pytest_sessionfinish
+    result = yield
+             ^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_execution.py", line 167, in _multicall
+    teardown.throw(exception)
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/_pytest/warnings.py", line 119, in pytest_sessionfinish
+    return (yield)
+            ^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/site-packages/_pytest/junitxml.py", line 652, in pytest_sessionfinish
+    with open(self.logfile, "w", encoding="utf-8") as logfile:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 122] Disk quota exceeded: '/storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-29_single_final/source/logs/test_correctness-smoke-t1-7416024.xml'
