@@ -13,7 +13,7 @@
 
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
-export RF_ENV="${RF_ENV:-$HOME/scratch/envs/rankfuse}"   # Phoenix env (env.sh defaults to the ICE layout)
+export RF_ENV="${RF_ENV:-$HOME/scratch/envs/rankfuse-ma}"   # Phoenix multi-adapter env (vLLM + CUDA 13 nvcc, from requirements-lock.txt)
 source scripts/ice/env.sh
 export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0}"
 export TORCH_EXTENSIONS_DIR="${TORCH_EXTENSIONS_DIR:-$RF_ROOT/cache/torch_extensions}"
