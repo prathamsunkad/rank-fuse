@@ -55,6 +55,9 @@ def _padded_body(
     return y * scale_table[token_ranks.long()].unsqueeze(1).to(y.dtype)
 
 
+# NOT USED in any kept result: b1_padded_graphed appears only in the October tables and the H200 B4 run
+# (results/ablations/). The final sweeps time b1_padded under graph timing instead.
+#
 # b1_padded_graphed: B1's ~6 kernels captured once in a CUDA graph and replayed, the way vLLM
 # runs decode. This is the fair decode baseline for RF1: most of B1's launch overhead is gone,
 # so what remains is the cost of the extra kernels and v's trips through HBM.

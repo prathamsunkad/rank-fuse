@@ -3,8 +3,8 @@ Triton-based kernel for efficient heterogeneous-rank MatryoshkaLoRA serving.
 
 The Matryoshka-LoRA serving plan and its status: **[docs/PLAN_MATLORA.md](docs/PLAN_MATLORA.md)**;
 how the kernels work, with measured results: **[docs/ALGORITHMS.md](docs/ALGORITHMS.md)**.
-Measured results: **[H200, 25 Oct](results/h200_2026-10-25/README.md)** (tables as Markdown and CSV,
-raw data, rebuild script) and **[A100, 26 Oct](results/a100_2026-10-26/ALL_ROWS.md)**.
+Measured results: **[H200, 25 Oct](results/ablations/h200_2026-10-25/README.md)** (tables as Markdown and CSV,
+raw data, rebuild script) and **[A100, 26 Oct](results/ablations/a100_2026-10-26/ALL_ROWS.md)**.
 
 ## Project framing
 
@@ -97,10 +97,16 @@ rankfuse/
   reference.py        B0 reference (correctness oracle)
   baselines/          B1 padded+mask (+ graphed), B2 grouped (+ graphed), B3 vLLM's kernels
                       (vllm_ops.py); B4 stub with a plan
-  kernels/            Triton kernels. rankfuse_fused.py: the shared split-K base and RF1
-                      (rf1_fused); RF2 variants in rankfuse_rf2_{segment,index,bucketed,ranges}.py;
-                      tuned_a100.py: per-width launch settings for one A100; earlier one-kernel
-                      ablations: rf1_single, rf2_fused, rankfuse_mask.py, rankfuse_ragged.py
+  kernels/            Triton kernels. rankfuse_fused.py: the shared split-K base, RF1 (rf1_fused) and
+                      the vLLM launcher; final RF2 in rankfuse_rf2_{index,ranges}.py; multi-adapter
+                      RF1-MA / RF2-MA in rankfuse_multi.py; tuned_a100.py: per-width launch settings
+                      for one A100. kernels/ablations/: superseded variants (rf2_segment,
+                      rf2_bucketed, rf2_splitk, the first multi-adapter rankfuse_ma.py) and the
+                      first one-kernel designs (rankfuse_mask.py, rankfuse_ragged.py)
+
+Every folder that has non-final code or results has an ablations/ subfolder with a README saying
+what is in it and what replaced it (rankfuse/kernels, rankfuse/baselines, bench, bench/configs,
+analysis, tests, scripts/ice, scripts/phoenix, results).
   workloads.py        seeded shapes and rank distributions
   roofline.py         analytic bytes/FLOPs/lower-bound per strategy
 tests/                correctness vs B0 for every registered impl; kernel serving features; roofline
@@ -109,7 +115,7 @@ bench/model_harness.py, model_forward.py   whole Qwen2.5-0.5B with each LoRA bac
 bench/vllm_step_time.py                    LoRA share of a stock vLLM step
 bench/ncu_driver.py   one profiled call for Nsight Compute
 analysis/plot.py      latency vs tokens, measured vs roofline
-analysis/rf2_eval.py  RF2 sweep tables, including sorted vs random order
+analysis/ablations/rf2_eval.py  RF2 sweep tables, including sorted vs random order
 scripts/ice/          PACE ICE: env, first-run check, sweep, ncu profiling, vLLM adapter check
 scripts/make_adapters.py                   random Matryoshka adapters in PEFT format
 scripts/phoenix/      older PACE Phoenix scripts
@@ -135,7 +141,7 @@ cd ~/scratch/rankfuse/rank-fuse
 bash scripts/ice/setup_env.sh                      # once, on a login node (vLLM brings torch/triton)
 sbatch scripts/ice/check.sbatch                    # GPU, versions, internet, pytest on an H200
 sbatch scripts/ice/sweep.sbatch                    # tests + Llama-3.1-8B decode sweep, graph timing
-sbatch --export=ALL,CONFIG=bench/configs/llama3_8b_prefill.yaml scripts/ice/sweep.sbatch
+sbatch --export=ALL,CONFIG=bench/configs/ablations/llama3_8b_prefill.yaml scripts/ice/sweep.sbatch
 python analysis/plot.py results/raw/*.csv --out results/decode.png
 ```
 
@@ -143,7 +149,7 @@ Inside a GPU job (`salloc -p ice-gpu --gres=gpu:h200:1 -t 1:00:00 --cpus-per-tas
 then `source scripts/ice/env.sh`):
 
 ```bash
-python bench/run_sweep.py bench/configs/decode.yaml --timing graph   # GPU time only
+python bench/run_sweep.py bench/configs/ablations/decode.yaml --timing graph   # GPU time only
 bash scripts/ice/ncu_profile.sh rf1_fused 32 1                       # Nsight Compute, last call only
 python scripts/make_adapters.py --model qwen2.5-0.5b --r-max 64 --out $RF_ADAPTERS/qwen2.5-0.5b
 python bench/model_harness.py check                                  # whole model, every backend vs fp32

@@ -1,6 +1,6 @@
 # Phase 1 Static Audit: Multi-Adapter Kernel & Paging
 
-This document records the static audit of the multi-adapter Matryoshka LoRA kernels (`rankfuse/kernels/rankfuse_ma.py`), paging manager and pool (`rankfuse/paging/`), simulator (`rankfuse/paging/sim.py`), and test suite (`tests/test_multi_adapter.py`, `tests/test_paging.py`).
+This document records the static audit of the multi-adapter Matryoshka LoRA kernels (`rankfuse/kernels/ablations/rankfuse_ma.py`), paging manager and pool (`rankfuse/paging/`), simulator (`rankfuse/paging/sim.py`), and test suite (`tests/ablations/test_multi_adapter.py`, `tests/test_paging.py`).
 
 ---
 
@@ -9,8 +9,8 @@ This document records the static audit of the multi-adapter Matryoshka LoRA kern
 ### 1. Paged kernel used an undefined variable (`k_ok`) and could not compile
 - **Status**: FIXED
 - **Evidence**:
-  - `rankfuse/kernels/rankfuse_ma.py:192`: In `_rf1_ma_paged_shrink_splitk_kernel`, `k_ok` is defined as `k_ok = (frame >= 0) & (k < r_limit)` before being used at line 209: `mask=k_ok[:, None] & h_ok[None, :]`.
-  - `rankfuse/kernels/rankfuse_ma.py:388`: In `_rf1_ma_paged_expand_splitk_kernel`, `k_ok` is defined as `k_ok = (frame >= 0) & (k < r_limit)` before being used at line 424: `mask=k_ok[:, None] & col_ok[None, :]`.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:192`: In `_rf1_ma_paged_shrink_splitk_kernel`, `k_ok` is defined as `k_ok = (frame >= 0) & (k < r_limit)` before being used at line 209: `mask=k_ok[:, None] & h_ok[None, :]`.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:388`: In `_rf1_ma_paged_expand_splitk_kernel`, `k_ok` is defined as `k_ok = (frame >= 0) & (k < r_limit)` before being used at line 424: `mask=k_ok[:, None] & col_ok[None, :]`.
 - **Details**: Both shrink and expand paged kernels properly define `k_ok` using the loaded frame validity (`frame >= 0`) and group rank limit (`k < r_limit`). Compiles and runs cleanly under both CUDA and Triton interpreter.
 
 ---
@@ -18,11 +18,11 @@ This document records the static audit of the multi-adapter Matryoshka LoRA kern
 ### 2. Kernels used BM=1 with a scalar `for h in range(H_IN)` loop, no split-K, no tensor cores
 - **Status**: FIXED
 - **Evidence**:
-  - `rankfuse/kernels/rankfuse_ma.py:27, 48, 93, 167, 250, 351`: `DEFAULT_BM = 16`, passed as constexpr `BM >= 16`.
-  - `rankfuse/kernels/rankfuse_ma.py:124-137`: `_rf1_ma_flat_shrink_splitk_kernel` loops with step `BH` (16, 32, or 64) and uses `tl.dot(x, tl.trans(a), input_precision="ieee")` targeting Tensor Cores.
-  - `rankfuse/kernels/rankfuse_ma.py:199-212`: `_rf1_ma_paged_shrink_splitk_kernel` uses vectorized chunks of `BH` with `tl.dot(x, tl.trans(a), input_precision="ieee")`.
-  - `rankfuse/kernels/rankfuse_ma.py:310-318, 419-427`: Expand kernels tile over columns in blocks of `BN` (16, 32, 64, or 128) using `tl.dot(v_in, b, input_precision="ieee")`.
-  - `rankfuse/kernels/rankfuse_ma.py:102, 176, 286-294, 392-400`: Split-K is implemented across both shrink and expand passes: shrink program id `pid_k` writes partial reductions to the workspace, which expand kernels sum across `SPLIT_K`.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:27, 48, 93, 167, 250, 351`: `DEFAULT_BM = 16`, passed as constexpr `BM >= 16`.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:124-137`: `_rf1_ma_flat_shrink_splitk_kernel` loops with step `BH` (16, 32, or 64) and uses `tl.dot(x, tl.trans(a), input_precision="ieee")` targeting Tensor Cores.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:199-212`: `_rf1_ma_paged_shrink_splitk_kernel` uses vectorized chunks of `BH` with `tl.dot(x, tl.trans(a), input_precision="ieee")`.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:310-318, 419-427`: Expand kernels tile over columns in blocks of `BN` (16, 32, 64, or 128) using `tl.dot(v_in, b, input_precision="ieee")`.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:102, 176, 286-294, 392-400`: Split-K is implemented across both shrink and expand passes: shrink program id `pid_k` writes partial reductions to the workspace, which expand kernels sum across `SPLIT_K`.
 - **Details**: Scalar loop over `H_IN` with BM=1 has been completely eliminated in favor of block-tiled, Tensor-Core-accelerated `tl.dot` routines with split-K reduction.
 
 ---
@@ -30,10 +30,10 @@ This document records the static audit of the multi-adapter Matryoshka LoRA kern
 ### 3. group_starts / group_lens / group_rank_limit accepted but ignored; no merged q|k|v, gate|up slices
 - **Status**: FIXED
 - **Evidence**:
-  - `rankfuse/kernels/rankfuse_ma.py:497-539`: `_prepare_groups()` accepts `group_starts`, `group_lens`, and `group_rank_limit`, propagating them to the GPU tile table builder.
-  - `rankfuse/kernels/rankfuse_ma.py:36-71`: `_build_tile_table_kernel` unpacks per-group starts, lengths, adapters, and rank limits, writing `tile_adapter`, `tile_tok_start`, `tile_tok_len`, and `tile_r_limit` per tile without straddling groups.
-  - `rankfuse/kernels/rankfuse_ma.py:107, 114, 181, 192`: Shrink kernels load `r_limit` per tile and apply `k_ok = k < r_limit`.
-  - `rankfuse/kernels/rankfuse_ma.py:449-457, 579-584, 701-706`: Merged slices are supported via `slice_sizes` parameter. Precomputed offset and width tables (`_slice_tables`) are indexed by `pid_s = tl.program_id(2)` in both shrink and expand kernels to process merged projections (e.g. q|k|v, gate|up).
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:497-539`: `_prepare_groups()` accepts `group_starts`, `group_lens`, and `group_rank_limit`, propagating them to the GPU tile table builder.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:36-71`: `_build_tile_table_kernel` unpacks per-group starts, lengths, adapters, and rank limits, writing `tile_adapter`, `tile_tok_start`, `tile_tok_len`, and `tile_r_limit` per tile without straddling groups.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:107, 114, 181, 192`: Shrink kernels load `r_limit` per tile and apply `k_ok = k < r_limit`.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:449-457, 579-584, 701-706`: Merged slices are supported via `slice_sizes` parameter. Precomputed offset and width tables (`_slice_tables`) are indexed by `pid_s = tl.program_id(2)` in both shrink and expand kernels to process merged projections (e.g. q|k|v, gate|up).
 - **Details**: Group parameters and slice partitions are respected end-to-end and verified by `test_rf1_ma_group_rank_limits` and `test_rf1_ma_merged_slices`.
 
 ---
@@ -41,8 +41,8 @@ This document records the static audit of the multi-adapter Matryoshka LoRA kern
 ### 4. frame * PAGE_STRIDE was int32 (overflow at >= 16,384 frames); page index not bounds-masked
 - **Status**: FIXED
 - **Evidence**:
-  - `rankfuse/kernels/rankfuse_ma.py:189-195`: In `_rf1_ma_paged_shrink_splitk_kernel`, page index is bounds-masked with `page_ok = page < PAGES` in `tl.load(page_table_ptr + pt_offset, mask=page_ok, other=-1)`. Pointer offset computation explicitly casts `frame` to `tl.int64` before multiply: `k_offset = frame.to(tl.int64) * PAGE_STRIDE + (k % 16).to(tl.int64) * FRAME_WIDTH`.
-  - `rankfuse/kernels/rankfuse_ma.py:385-388, 412-417`: In `_rf1_ma_paged_expand_splitk_kernel`, page index is bounds-masked with `page_ok = page < PAGES`, and `k_b_offset` performs `frame.to(tl.int64) * PAGE_STRIDE + (k % 16).to(tl.int64) * FRAME_WIDTH + B_START + out_col0`.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:189-195`: In `_rf1_ma_paged_shrink_splitk_kernel`, page index is bounds-masked with `page_ok = page < PAGES` in `tl.load(page_table_ptr + pt_offset, mask=page_ok, other=-1)`. Pointer offset computation explicitly casts `frame` to `tl.int64` before multiply: `k_offset = frame.to(tl.int64) * PAGE_STRIDE + (k % 16).to(tl.int64) * FRAME_WIDTH`.
+  - `rankfuse/kernels/ablations/rankfuse_ma.py:385-388, 412-417`: In `_rf1_ma_paged_expand_splitk_kernel`, page index is bounds-masked with `page_ok = page < PAGES`, and `k_b_offset` performs `frame.to(tl.int64) * PAGE_STRIDE + (k % 16).to(tl.int64) * FRAME_WIDTH + B_START + out_col0`.
 - **Details**: Memory address arithmetic uses 64-bit precision, preventing overflow at $\ge 16,384$ frames. Verified by `test_rf1_ma_int64_address_overflow_logic` and `test_rf1_ma_int64_address_gpu`.
 
 ---
@@ -64,7 +64,7 @@ This document records the static audit of the multi-adapter Matryoshka LoRA kern
   - `rankfuse/paging/adapter_page_manager.py:165, 188`: Slot lookups use `int(self.cpu_page_table[adapter_idx, page])`, completely removing GPU-to-CPU `.item()` synchronization.
   - `rankfuse/paging/adapter_page_manager.py:84-107`: Pre-allocates pinned host buffers (`pin_memory=True`) in `self.cpu_store` during `register()`.
   - `rankfuse/paging/adapter_page_manager.py:148-156`: Uses dedicated asynchronous CUDA copy stream `self.copy_stream` and `self.copy_event` for non-blocking host-to-device transfers.
-  - Prohibited pattern grep check in `phase1b_verify.sbatch`: `! grep -rn "\.item()\|\.tolist()" rankfuse/kernels/rankfuse_ma.py rankfuse/paging/adapter_page_manager.py` passes.
+  - Prohibited pattern grep check in `phase1b_verify.sbatch`: `! grep -rn "\.item()\|\.tolist()" rankfuse/kernels/ablations/rankfuse_ma.py rankfuse/paging/adapter_page_manager.py` passes.
 - **Details**: Zero GPU readbacks exist on the manager critical path; host memory is pinned upon registration and asynchronously streamed.
 
 ---
@@ -81,7 +81,7 @@ This document records the static audit of the multi-adapter Matryoshka LoRA kern
 ### 8. Tests: ~5 real cases, GPU tests skipped, loose tolerances on toy sizes, silent `except RuntimeError`
 - **Status**: FIXED
 - **Evidence**:
-  - `tests/test_multi_adapter.py`: 33 comprehensive tests cover the full matrix: $N \in \{1, 2, 5, 33\}$; ranks $\{1, 2, 4, 8, 16, 32, 64\}$; 1-token and 1000-token groups; limit-8 next to limit-64; page-0-only residency; shuffled frames; mixed ranks; merged q|k|v and gate|up; add=True; empty group with $T>0$; $T=0$; CUDA graphs; int64 addressing.
+  - `tests/ablations/test_multi_adapter.py`: 33 comprehensive tests cover the full matrix: $N \in \{1, 2, 5, 33\}$; ranks $\{1, 2, 4, 8, 16, 32, 64\}$; 1-token and 1000-token groups; limit-8 next to limit-64; page-0-only residency; shuffled frames; mixed ranks; merged q|k|v and gate|up; add=True; empty group with $T>0$; $T=0$; CUDA graphs; int64 addressing.
   - CPU execution: Small-dim test suite runs under `TRITON_INTERPRET=1` without `skipif(cuda)` (24 passed on CPU).
   - Tolerances: Bitwise equality `torch.equal(flat, paged)` is asserted across tests; comparison to FP32 reference uses strict FP16-matched tolerances (`atol=3e-2, rtol=3e-2` on $H=4096$).
   - `tests/test_paging.py:160-167`: In `test_page_manager_randomized_invariants`, `try / except RuntimeError` explicitly asserts expected error strings (`assert "all resident pages are in use" in str(exc) or "pool is full" in str(exc)`) and invariant bounds (`assert total_pages_needed > pool.num_pages`), rejecting any silent swallow of bugs.
@@ -114,7 +114,7 @@ This document records the static audit of the multi-adapter Matryoshka LoRA kern
 
 ---
 
-## 2. Kernel Detail Audit: rankfuse/kernels/rankfuse_ma.py
+## 2. Kernel Detail Audit: rankfuse/kernels/ablations/rankfuse_ma.py
 
 ### Summary of @triton.jit Functions
 

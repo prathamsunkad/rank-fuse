@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run correctness tests on the GPU, then a benchmark sweep.
 #   sbatch scripts/phoenix/sweep.sbatch                      # decode sweep
-#   sbatch --export=ALL,CONFIG=bench/configs/prefill.yaml scripts/phoenix/sweep.sbatch
+#   sbatch --export=ALL,CONFIG=bench/configs/ablations/prefill.yaml scripts/phoenix/sweep.sbatch
 #
 # EDIT BEFORE FIRST USE:
 #   -A : your PI's charge account (`pace-quota` lists yours), e.g. gts-<pi-username>
@@ -12,7 +12,7 @@
 #
 # The env is picked from the GPU name (V100 -> rankfuse-v100, else rankfuse); ENV_PREFIX overrides.
 # Long sweeps need a longer limit, e.g. the systematic ones:
-#   sbatch -t 04:00:00 --export=ALL,CONFIG=bench/configs/sys_decode.yaml scripts/phoenix/sweep.sbatch
+#   sbatch -t 04:00:00 --export=ALL,CONFIG=bench/configs/ablations/sys_decode.yaml scripts/phoenix/sweep.sbatch
 # Free backfill instead of charged time:
 #   sbatch -q embers scripts/phoenix/sweep.sbatch
 # Pin one GPU type. A100-80GB also matches the SXM4 node, so exclude it; REQUIRE_GPU fails the job
@@ -45,7 +45,7 @@ fi
 conda activate "$ENV_PREFIX"
 export TRITON_CACHE_DIR=${TRITON_CACHE_DIR:-$HOME/scratch/.triton}
 
-CONFIG=${CONFIG:-bench/configs/decode.yaml}
+CONFIG=${CONFIG:-bench/configs/ablations/decode.yaml}
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)
 if [ -n "${REQUIRE_GPU:-}" ] && [ "$GPU_NAME" != "$REQUIRE_GPU" ]; then
     echo "got GPU '$GPU_NAME', need '$REQUIRE_GPU'" >&2

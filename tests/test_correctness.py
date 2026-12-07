@@ -90,7 +90,7 @@ def _check_workload(impl: str, w: Workload, device: str):
     # b2_grouped_graphed caches graphs by tensor address; a new tensor can reuse a freed
     # address, so start each case with an empty cache.
     if HAS_CUDA:
-        from rankfuse.baselines.grouped import clear_graph_cache
+        from rankfuse.baselines.ablations.grouped import clear_graph_cache
 
         clear_graph_cache()
     lora, batch = make_lora(w, device), make_batch(w, device)
@@ -135,7 +135,7 @@ def test_rank_zero(impl, ranks):
     """Rank 0 means no adapter: those rows must be exactly zero. All-zero is r_limit = 0."""
     device = _device_and_skip(impl, "fp32")
     if HAS_CUDA:
-        from rankfuse.baselines.grouped import clear_graph_cache
+        from rankfuse.baselines.ablations.grouped import clear_graph_cache
 
         clear_graph_cache()
     w = Workload(1, 1, h_in=64, h_out=48, r_max=32, dtype="fp32")

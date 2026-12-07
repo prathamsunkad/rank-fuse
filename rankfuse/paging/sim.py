@@ -1,5 +1,9 @@
 """Deterministic CPU simulator for adapter residency policies.
 
+USAGE: superseded by rankfuse/paging/policy_sim.py (the final simulator, results/a100_2026-11-23_paging),
+which reuses only `Request` from here. `simulate` / `poisson_trace` are used only by
+bench/ablations/sim_sweep.py (results/ablations/h200_2026-11-12_multi_adapter) and tests/test_paging.py.
+
 The simulator models adapter pages/slots rather than GPU tensors.  It is
 deliberately independent of CUDA so traces can be generated and compared on
 login or CPU nodes.

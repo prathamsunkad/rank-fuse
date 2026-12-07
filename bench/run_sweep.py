@@ -1,8 +1,8 @@
 """Benchmark every requested implementation over a grid of workloads; append rows to a CSV.
 
     python bench/run_sweep.py bench/configs/smoke.yaml
-    python bench/run_sweep.py bench/configs/decode.yaml --out results/raw/decode.csv
-    python bench/run_sweep.py bench/configs/decode.yaml --timing graph
+    python bench/run_sweep.py bench/configs/ablations/decode.yaml --out results/raw/decode.csv
+    python bench/run_sweep.py bench/configs/ablations/decode.yaml --timing graph
 
 Timing (`--timing`, or `timing:` in the config; default eager):
     eager  CUDA events around each call (CPU: perf_counter). Includes the Python and launch
@@ -155,7 +155,7 @@ def time_graph(fn, args, kwargs, warmup: int, reps: int, replays: int, flush_l2:
     if flush_graph is None:
         return [per_replay_us(graph) for _ in range(reps)]
     # The flush is timed right before each repetition and subtracted from it: repeats differed by
-    # up to 6.4% with one flush median taken up front, 2.5% this way (bench/flush_timing_check.py).
+    # up to 6.4% with one flush median taken up front, 2.5% this way (bench/ablations/flush_timing_check.py).
     times = []
     for _ in range(reps):
         flush_us = per_replay_us(flush_graph)

@@ -4,6 +4,24 @@ For every token t with adapter a_t and rank r_t (rankfuse/multi.py):
 
     y[t, slice s] = scale(a_t, r_t) * x[t] @ A[a_t, s, :r_t].T @ B[a_t, s, :r_t]
 
+WHAT IS USED (final results, vLLM) AND WHAT IS NOT
+---------------------------------------------------
+FINAL      rf1_ma (vLLM default; mixed-batching results), rf2_ma_splitk and rf2_ma_widths (mixed results;
+           vLLM options), rf1_ma_table / rf2_ma_splitk_table (vLLM options, results/vllm_multi_2026-11-24).
+           Code: multi_lora_splitk, multi_config, multi_split_k, multi_tiles, _check.
+COMPARISON (columns in the final tables, not the reported kernel)
+           rf2_ma_segment, rf2_ma_bucketed (multi_v1 and mixed tables; code: multi_lora_bucketed_splitk,
+           BucketPlan); the *_legacy names (mixed tables). results/a100_2026-11-23_multi_v1 was measured
+           before the port to the shared kernels, so its "rf1_ma" numbers are this legacy kernel pair
+           (code: _ma_* kernels, _frame_rows, _tile_tokens, _split_k, _expand_geometry, _launch_pair,
+           multi_lora, multi_lora_bucketed).
+CONTROL ONLY (no kept result): rf2_ma_splitk_fw, rf2_ma_splitk_full.
+NOT USED in any kept result: rf1_ma_tunedcfg, rf2_ma_splitk_tunedcfg, rf2_ma_bucketed_seq,
+           rf2_ma_bucketed_table, rf2_ma_bucketed_tunedcfg, and the selector (use_bucketed, rf_ma_auto;
+           only in table 10 of results/h200_2026-11-03_multi, an H200 run kept
+           because multi_v1 compares against its raw data).
+Each section and registry entry below is marked the same way.
+
 rf1_ma, rf2_ma_splitk(_fw), rf2_ma_widths, rf2_ma_segment and rf2_ma_bucketed(_seq) run on the
 shared split-K kernels themselves (rankfuse_fused.py, MULTI mode, section 9; multi_lora_splitk and
 multi_lora_bucketed_splitk below). The *_legacy implementations use this module's own kernel pair, rf1_fused's split-K design (rankfuse_fused.py, section 8) run over a tile table
@@ -81,6 +99,13 @@ from rankfuse.multi import (
 )
 
 assert PAGE == 16  # the kernels compute pages as k // 16
+
+
+# =====================================================================================================
+# COMPARISON (legacy), from here to multi_lora: this module's own kernel pair (_ma_*), used only by the
+# *_legacy registry entries. It is the pre-port RF1-MA that results/a100_2026-11-23_multi_v1 measured.
+# The final multi-adapter path is multi_lora_splitk (rankfuse_fused.py, MULTI mode) further down.
+# =====================================================================================================
 
 
 @triton.jit
@@ -400,6 +425,7 @@ def multi_lora(x: torch.Tensor, W: PagedWeights, token_ranks: torch.Tensor, meta
 
 # ------------------------------------------------------------------------------------------------
 # RF1-MA on the shared split-K kernels (rankfuse_fused.py, MULTI mode, section 9)
+# FINAL from here to multi_lora_splitk (inclusive): what vLLM's multi-adapter op runs.
 # ------------------------------------------------------------------------------------------------
 
 # Launch settings of the multi mode. Default: the legacy kernels' settings (rankfuse_fused's default rules,
@@ -487,6 +513,7 @@ def multi_lora_splitk(x: torch.Tensor, W: PagedWeights, token_ranks: torch.Tenso
                           token_ranks_width=not table_width)
 
 
+# COMPARISON: rf2_ma_bucketed (a column in the multi_v1 and mixed tables). Not graph-safe, never used by vLLM.
 def multi_lora_bucketed_splitk(x, W: PagedWeights, token_ranks, plan: "BucketPlan", *, out=None, add=False,
                                concurrent=True, table_width: bool = False, tuned: bool | None = None):
     """RF2-MA, per-width group launches (rf2_bucketed_tuned's strategy) on the shared kernels (MULTI).
@@ -546,6 +573,7 @@ def multi_lora_bucketed_splitk(x, W: PagedWeights, token_ranks, plan: "BucketPla
 
 # ------------------------------------------------------------------------------------------------
 # rf2_ma_bucketed: a per-step CPU plan, one kernel pair per rank bucket
+# COMPARISON: BucketPlan serves rf2_ma_bucketed(_legacy); multi_lora_bucketed is the legacy-kernel version.
 # ------------------------------------------------------------------------------------------------
 
 
@@ -676,6 +704,7 @@ def _meta_impl(mode: str, doc: str):
     return fn, prepare
 
 
+# NOT USED in any kept result: rf1_ma_tunedcfg.
 @register_multi("rf1_ma_tunedcfg", prepare=_meta_prepare("group"))
 def rf1_ma_tunedcfg(x, W, token_adapter, token_ranks, meta: MultiMeta | None = None, out=None, add=False):
     """rf1_ma with rankfuse_fused._config's settings (the tuned table where it applies)."""
@@ -684,6 +713,7 @@ def rf1_ma_tunedcfg(x, W, token_adapter, token_ranks, meta: MultiMeta | None = N
     return multi_lora_splitk(x, W, token_ranks, meta, out=out, add=add, tuned=True)
 
 
+# FINAL (vLLM option RANKFUSE_MULTI_KERNEL=rf1_ma_table; results/vllm_multi_2026-11-24): rf1_ma_table.
 @register_multi("rf1_ma_table", prepare=_meta_prepare("group"))
 def rf1_ma_table(x, W, token_adapter, token_ranks, meta: MultiMeta | None = None, out=None, add=False):
     """rf1_ma with each tile's rank rows masked at the tile table's limit (its group's maximum rank) instead
@@ -693,6 +723,7 @@ def rf1_ma_table(x, W, token_adapter, token_ranks, meta: MultiMeta | None = None
     return multi_lora_splitk(x, W, token_ranks, meta, out=out, add=add, table_width=True)
 
 
+# FINAL (vLLM default; mixed results): rf1_ma.
 @register_multi("rf1_ma", prepare=_meta_prepare("group"))
 def rf1_ma(x, W, token_adapter, token_ranks, meta: MultiMeta | None = None, out=None, add=False):
     """RF1-MA on the shared split-K kernels (rankfuse_fused.splitk_pass, MULTI): tiles inside adapter
@@ -717,6 +748,7 @@ def _skip_impl(mode: str, full_width: bool, doc: str, full_rows: bool = False, t
 
 
 # RF2-MA strategy (i): RANK_SKIP inside multi-adapter tiles, on the shared kernels.
+# FINAL: rf2_ma_splitk, rf2_ma_widths. CONTROL ONLY: rf2_ma_splitk_fw. COMPARISON: rf2_ma_segment.
 for _name, _mode, _fw, _doc in (
     ("rf2_ma_splitk", "rank_sorted", False, "RF2-MA: sort by (adapter, rank); each tile at its own width bucket (RANK_SKIP)."),
     ("rf2_ma_splitk_fw", "rank_sorted", True,
@@ -728,21 +760,25 @@ for _name, _mode, _fw, _doc in (
     _fn, _prep = _skip_impl(_mode, _fw, _doc)
     register_multi(_name, prepare=_prep)(_fn)
 
+# FINAL (vLLM option; results/vllm_multi_2026-11-24): rf2_ma_splitk_table.
 _fn, _prep = _skip_impl("rank_sorted", False, "rf2_ma_splitk with each tile's width from the tile table's limit "
                         "column instead of its tokens' ranks (follows rank changes only through MultiMeta.load_).",
                         table_width=True)
 register_multi("rf2_ma_splitk_table", prepare=_prep)(_fn)
 
+# NOT USED in any kept result: rf2_ma_splitk_tunedcfg.
 _fn, _prep = _skip_impl("rank_sorted", False, "rf2_ma_splitk with rankfuse_fused._config's settings (tuned table).",
                         tuned=True)
 register_multi("rf2_ma_splitk_tunedcfg", prepare=_prep)(_fn)
 
+# CONTROL ONLY: rf2_ma_splitk_full (the no-skipping control; no kept result).
 _fn, _prep = _skip_impl("rank_sorted", True, "rf2_ma_splitk's binary with no skipping at all: every tile at the batch width "
                         "and every rank row loaded (the control for bytes vs MMA; needs every page resident).", full_rows=True)
 register_multi("rf2_ma_splitk_full", prepare=_prep, check=lambda W: None if bool((W.page_table >= 0).all())
                else "needs every page resident")(_fn)
 
 
+# COMPARISON (mixed tables; the pre-port kernels multi_v1 measured): the *_legacy entries.
 for _name, _mode, _doc in (
     ("rf1_ma_legacy", "group", "RF1-MA on the Stage 2 kernels (_ma_*), kept for comparison with rf1_ma."),
     ("rf2_ma_splitk_legacy", "rank_sorted", "rf2_ma_splitk on the Stage 2 kernels (_ma_*, BUCKETED)."),
@@ -756,6 +792,7 @@ def _bucketed_prepare(x, W, token_adapter, token_ranks) -> dict:
     return dict(plan=BucketPlan(token_adapter, token_ranks, W.num_adapters, x.device))
 
 
+# COMPARISON (multi_v1 and mixed tables): rf2_ma_bucketed.
 @register_multi("rf2_ma_bucketed", prepare=_bucketed_prepare)
 def rf2_ma_bucketed(x, W, token_adapter, token_ranks, plan: BucketPlan | None = None, out=None, add=False,
                     concurrent=True):
@@ -766,6 +803,7 @@ def rf2_ma_bucketed(x, W, token_adapter, token_ranks, plan: BucketPlan | None = 
     return multi_lora_bucketed_splitk(x, W, token_ranks, plan, out=out, add=add, concurrent=concurrent)
 
 
+# NOT USED in any kept result: rf2_ma_bucketed_seq, rf2_ma_bucketed_table, rf2_ma_bucketed_tunedcfg.
 @register_multi("rf2_ma_bucketed_seq", prepare=_bucketed_prepare)
 def rf2_ma_bucketed_seq(x, W, token_adapter, token_ranks, plan: BucketPlan | None = None, out=None, add=False):
     """rf2_ma_bucketed with the widths launched one after another on one stream."""
@@ -790,6 +828,7 @@ def rf2_ma_bucketed_tunedcfg(x, W, token_adapter, token_ranks, plan: BucketPlan 
     return multi_lora_bucketed_splitk(x, W, token_ranks, plan, out=out, add=add, tuned=True)
 
 
+# COMPARISON (mixed tables): rf2_ma_bucketed_legacy.
 @register_multi("rf2_ma_bucketed_legacy", prepare=_bucketed_prepare)
 def rf2_ma_bucketed_legacy(x, W, token_adapter, token_ranks, plan: BucketPlan | None = None, out=None, add=False,
                            concurrent=True):
@@ -801,6 +840,8 @@ def rf2_ma_bucketed_legacy(x, W, token_adapter, token_ranks, plan: BucketPlan | 
 
 # ------------------------------------------------------------------------------------------------
 # Selector
+# NOT USED in any kept result: use_bucketed and rf_ma_auto appear only in table 10 of
+# results/h200_2026-11-03_multi.
 # ------------------------------------------------------------------------------------------------
 
 # Fitted on the same H200 sweep it is evaluated on (results/h200_2026-11-03_multi, table 10): over

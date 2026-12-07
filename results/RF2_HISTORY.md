@@ -23,7 +23,7 @@ Two families: **single launch** (one kernel with a run-time width branch: `rf2_s
 
 ## Stage 1: first versions, r_max 64 (H200, Oct)
 
-Source: `h200_2026-10-25/ALL_TABLES.md` (tables 07–09).
+Source: `ablations/h200_2026-10-25/ALL_TABLES.md` (tables 07–09).
 
 | Kernel | vs RF1 |
 |---|---|
@@ -38,7 +38,7 @@ result already showed that per-bucket launches need to overlap to pay.
 
 ## Stage 2: A100 sweeps (26 Oct)
 
-Source: `a100_2026-10-26/ALL_ROWS.md`, `rf2_segment`, sampled mixes.
+Source: `ablations/a100_2026-10-26/ALL_ROWS.md`, `rf2_segment`, sampled mixes.
 
 | Sweep | Phase | RF2 vs RF1 | RF2 vs B1 |
 |---|---|---|---|
@@ -51,7 +51,7 @@ r_max 128 prefill: the first sign that skipping pays more at higher r_max.
 
 ## Stage 3: controlled mixes and diagnostics (5 Nov, A100 80GB PCIe)
 
-Source: `a100_2026-11-05/SUMMARY.md`, `REPORT_*.md`. New workloads: two-rank mixes (25–100% of
+Source: `ablations/a100_2026-11-05/SUMMARY.md`, `REPORT_*.md`. New workloads: two-rank mixes (25–100% of
 requests at rank 1, the rest at r_max) and sampled skewed mixes, r_max 64/128/256, random and
 sorted order.
 

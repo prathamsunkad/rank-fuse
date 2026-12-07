@@ -1,18 +1,25 @@
 # RankFuse results
 
-Start here.
+Start here. This folder holds the latest run of each experiment, plus two earlier runs that those
+runs still cite. Superseded and ablation-only runs are in [ablations/](ablations/README.md).
 
-| File | What it covers |
-|---|---|
-| [RF1_HISTORY.md](RF1_HISTORY.md) | RF1 from the one-kernel design to split-K, the tiled expand, per-width tuning and the ablation |
-| [RF2_HISTORY.md](RF2_HISTORY.md) | RF2 from the first sorted kernel to `rf2_segment`, `rf2_index`, the bucketed kernels and `rf2_ranges` |
-| [h200_2026-10-25/](h200_2026-10-25/README.md) | H200 tables: RF1 design steps, RF1 vs B1 and vLLM (B3), whole-model and vLLM step time, first RF2 versions |
-| [a100_2026-10-26/](a100_2026-10-26/ALL_ROWS.md) | A100 sweeps at r_max 64 and 128, and the H200 shapes replayed |
-| [a100_2026-11-05/](a100_2026-11-05/SUMMARY.md) | RF2 on controlled mixes at r_max 64/128/256, overhead, the two assumptions, kernel diagnostics |
-| [a100_2026-11-06/](a100_2026-11-06/SUMMARY.md) | After per-width tuning: `rf2_ranges`, tables by r_max (`BY_RMAX.md`, with speedups), raw µs (`RAW.md`, `raw_medians.csv`), RF1 ablation |
-| [a100_2026-11-15/](a100_2026-11-15/SUMMARY.md) | **Final.** Loop-expand retune: `rf2_ranges` as the main kernel, tables by r_max, raw µs, every workload vs 6 Nov (`COMPARE_NOV06.md`) |
-| `slides/` | H200 tables formatted for slides |
-| `raw/` | Raw sweep CSVs (not in git) |
+| Folder / file | Experiment | Status |
+|---|---|---|
+| [a100_2026-11-15/](a100_2026-11-15/SUMMARY.md) | Single-adapter kernels: RF1 / RF2 (`rf2_ranges`) vs B1, by r_max | **Final** |
+| [a100_2026-11-23_mixed/](a100_2026-11-23_mixed/README.md) | Mixed batching (chunked prefill), single and multi adapter | **Final** |
+| [a100_2026-11-23_multi_v1/](a100_2026-11-23_multi_v1/README.md) | Multi-adapter kernels (RF1-MA) vs B3 / B4, r_max 64/128/256, Nsight bytes | **Final** |
+| [a100_2026-11-23_paging/](a100_2026-11-23_paging/README.md) | Prefix paging: copy timings and residency-policy simulation | **Final** |
+| [vllm_multi_2026-11-24/](vllm_multi_2026-11-24/) | Multi-adapter + paging inside vLLM 0.32: correctness, rank vs GPU time | **Final** |
+| [e2e_2026-11-24/](e2e_2026-11-24/README.md) | End-to-end vLLM serving, 0.5B and 7B | **Final** |
+| [e2e_2026-11-24_rankskip_l40s/](e2e_2026-11-24_rankskip_l40s/README.md) | Rank skipping under CUDA graphs (`rf2_index`): correctness and break-even, L40S | **Final** (checks, not headline numbers) |
+| [e2e_2026-11-24_smoke_l40s/](e2e_2026-11-24_smoke_l40s/) | E2E smoke run and server memory | Kept: cited by `e2e_2026-11-24` |
+| [h200_2026-11-03_vllm/](h200_2026-11-03_vllm/README.md) | Stage 1 inside vLLM: fast launch path, correctness gate vs stock, step time | **Final** (only run of this experiment) |
+| [quality_2026-11-24/](quality_2026-11-24/) | Quality vs rank, Matryoshka training | **Final** (in progress) |
+| [a100_2026-11-06/](a100_2026-11-06/SUMMARY.md) | Kernels after the first tuning, RF1 ablation | Kept: `a100_2026-11-15/COMPARE_NOV06.md` compares against it |
+| [h200_2026-11-03_multi/](h200_2026-11-03_multi/README.md) | Multi-adapter kernels on H200 | Kept: `a100_2026-11-23_multi_v1/build_tables.py` reads its raw data (table 11) |
+| [RF1_HISTORY.md](RF1_HISTORY.md), [RF2_HISTORY.md](RF2_HISTORY.md) | How RF1 and RF2 got to the final designs, across all runs | History |
+| [ablations/](ablations/README.md) | Superseded runs: October H200/A100 sweeps, 5 Nov RF2 study, B4 on H200, the old multi-adapter kernels, profiling, slide tables | Not final |
+| `raw/` | Raw sweep CSVs (not in git) | |
 
 ## Where things stand (15 Nov, final)
 

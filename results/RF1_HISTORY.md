@@ -12,7 +12,7 @@ PyTorch); **B3** is stock vLLM 0.32's LoRA kernels with every rank tier as a sep
 
 ## Stage 1: one kernel, then split-K (H200, 23–25 Oct)
 
-Source: `h200_2026-10-25/ALL_TABLES.md` (tables 01–06), r_max 64.
+Source: `ablations/h200_2026-10-25/ALL_TABLES.md` (tables 01–06), r_max 64.
 
 | Design | Result |
 |---|---|
@@ -33,7 +33,7 @@ Final H200 RF1 against the baselines:
 
 ## Stage 2: A100 sweeps (26 Oct)
 
-Source: `a100_2026-10-26/ALL_ROWS.md`. Sampled rank mixes; geomean over cases.
+Source: `ablations/a100_2026-10-26/ALL_ROWS.md`. Sampled rank mixes; geomean over cases.
 
 | Sweep | Phase | Cases | RF1 vs B1 (range) |
 |---|---|---|---|
@@ -48,7 +48,7 @@ RF1 beat B1 almost everywhere at r_max 64 and 128; the one loss (0.80×) was a l
 
 ## Stage 3: r_max 256 exposes a tuning gap (5 Nov, A100 80GB PCIe)
 
-Source: `a100_2026-11-05/SUMMARY.md`. With every token at r_max 256 and 8192 tokens, RF1 took
+Source: `ablations/a100_2026-11-05/SUMMARY.md`. With every token at r_max 256 and 8192 tokens, RF1 took
 **812 µs against B1's 358 µs** (B1 2.3× faster). The cause: RF1's block size had been tuned at
 r_max 64 only, and at width 256 it fell back to 16-token blocks. At r_max 128 RF1 was still slightly
 faster than B1 (305 vs 324 µs at 8192 tokens), and at r_max 64 about 1.7× faster.

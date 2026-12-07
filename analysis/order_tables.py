@@ -1,7 +1,7 @@
 """RF2 results split by r_max, with random and sorted order kept apart for rf2_segment and rf2_index.
 
     python analysis/order_tables.py results/raw/rf2_next/rf2_ideal.csv results/raw/rf2_next/rf2_skew.csv \
-        --out results/a100_2026-11-05/BY_RMAX.md
+        --out results/ablations/a100_2026-11-05/BY_RMAX.md
 
 Times are the median over seeds, in us. RF1, B1 and the bucketed kernels don't depend on order, so
 their columns are the median over both orders. rf1_fused's second pass (the noise check) is left out.

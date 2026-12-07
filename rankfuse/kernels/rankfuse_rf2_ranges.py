@@ -19,7 +19,16 @@ import triton
 from rankfuse.interface import MatryoshkaLoRA, register
 from rankfuse.kernels import rankfuse_fused as rf
 from rankfuse.kernels._common import check_layout
-from rankfuse.kernels.rankfuse_rf2_bucketed import _stream
+
+_STREAMS: dict[tuple, torch.cuda.Stream] = {}
+
+
+def _stream(device, R):
+    """One CUDA stream per (device, bucket width), reused across calls (as rf2_bucketed's _stream)."""
+    key = (device, R)
+    if key not in _STREAMS:
+        _STREAMS[key] = torch.cuda.Stream(device=device)
+    return _STREAMS[key]
 
 
 class RangePlan:
@@ -115,6 +124,8 @@ def rankfuse_rf2_ranges(
                       scale_table=rf._scale_table(lora, x.device), concurrent=concurrent)
 
 
+# ABLATION (a column in the final 15 Nov tables, results/a100_2026-11-15): rf2_ranges without concurrent
+# streams, to show what the streams buy. Not used by vLLM.
 @register("rf2_ranges_seq", requires_cuda=True, prepare=_prepare_plan)
 def rankfuse_rf2_ranges_seq(
     x: torch.Tensor,

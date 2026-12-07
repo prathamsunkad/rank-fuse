@@ -252,7 +252,7 @@ Tasks are grouped into phases. Each task lists where the code goes and what "don
 
 | ID | Task | Where | Done when |
 |---|---|---|---|
-| P1.1 | Restructure RF2 like `rf1_fused`: shrink once per program, column split, runtime T, no per-call setup; sort tokens by rank and stop each tile at its local max rank | `rankfuse/kernels/rankfuse_ragged.py` (or a new `rankfuse_ragged_v2.py`) | passes all correctness tests |
+| P1.1 | Restructure RF2 like `rf1_fused`: shrink once per program, column split, runtime T, no per-call setup; sort tokens by rank and stop each tile at its local max rank | `rankfuse/kernels/ablations/rankfuse_ragged.py` (or a new `rankfuse_ragged_v2.py`) | passes all correctness tests |
 | P1.2 | Real model shapes in benchmark configs, including asymmetric k/v, gate/up, down | `bench/configs/` | sweep runs on ICE |
 | P1.3 | B3: vLLM's shrink/expand ops called directly, each rank slice registered as its own padded adapter | `rankfuse/baselines/vllm_ops.py` (plan already in the file) | passes correctness tests; registered as `b3_vllm` |
 | P1.4 | B4 decision: time-box the S-LoRA build to 2–3 days, else a labeled Triton "S-LoRA-style" re-implementation | `rankfuse/baselines/slora_bgmv.py` | registered as `b4_slora` |

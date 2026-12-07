@@ -45,19 +45,19 @@ Verified across all unit tests and GPU verification suites (`torch.equal(paged, 
 All Phase 2 evaluations run on PACE ICE H200 nodes via pinned-commit Slurm snapshots:
 ```bash
 # 1. Multi-adapter benchmark sweep (split across decode and prefill)
-sbatch scripts/ice/multi_adapter_sweep.sbatch
+sbatch scripts/ice/ablations/multi_adapter_sweep.sbatch
 
 # 2. Hardware profiling with Nsight Compute (NCU)
-sbatch --wrap="bash scripts/ice/multi_adapter_ncu.sh"
+sbatch --wrap="bash scripts/ice/ablations/multi_adapter_ncu.sh"
 
 # 3. Host-to-Device (H2D) transfer latency timing
-sbatch --wrap="python bench/h2d_timing.py"
+sbatch --wrap="python bench/ablations/h2d_timing.py"
 
 # 4. Multi-policy adapter residency simulation
-sbatch --partition=ice-cpu --wrap="python bench/sim_sweep.py"
+sbatch --partition=ice-cpu --wrap="python bench/ablations/sim_sweep.py"
 
 # 5. Compile all markdown tables and executive summary
-python results/h200_2026-11-12_multi_adapter/build_tables.py
+python results/ablations/h200_2026-11-12_multi_adapter/build_tables.py
 ```
 
 ---

@@ -1,6 +1,6 @@
 """Raw timings as Markdown: one row per workload, one column per kernel, median us over seeds.
 
-    python analysis/raw_tables.py results/raw/rf2_next/*.csv --out results/a100_2026-11-05/RAW.md
+    python analysis/raw_tables.py results/raw/rf2_next/*.csv --out results/ablations/a100_2026-11-05/RAW.md
 
 rf1_fused's second pass (the noise check) is left out. Each input CSV gets its own section.
 --csv also writes the same medians as one wide CSV (a `sweep` column, then one column per kernel) for

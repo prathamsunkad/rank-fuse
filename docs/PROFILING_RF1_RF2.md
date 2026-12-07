@@ -24,17 +24,17 @@ expand kernel; at the tiled threshold it uses one output tile per program
 ### RF2
 
 `rf2_splitk` is the two-kernel sorted implementation
-([rankfuse_rf2_splitk.py](../rankfuse/kernels/rankfuse_rf2_splitk.py#L153)).  Its
+([rankfuse_rf2_splitk.py](../rankfuse/kernels/ablations/rankfuse_rf2_splitk.py#L153)).  Its
 `prepare_rank_order` call computes a stable `torch.argsort` and passes `order` outside
 the timed call ([rankfuse/kernels/_common.py](../rankfuse/kernels/_common.py#L54)).
 The shrink kernel loads `tok = order[pos]`, gathers `ranks[tok]`, computes the tile
 maximum, selects the 16/32/64/128/256 bucket, and loads only that many rank rows.
 The expand kernel repeats the index setup, reads workspace, masks each token to its
 rank, and scatters output rows back through `tok`
-([rankfuse_rf2_splitk.py](../rankfuse/kernels/rankfuse_rf2_splitk.py#L35).
+([rankfuse_rf2_splitk.py](../rankfuse/kernels/ablations/rankfuse_rf2_splitk.py#L35).
 
 When `order` is omitted, `rf2_splitk` computes `torch.argsort` inside the call
-([rankfuse_rf2_splitk.py](../rankfuse/kernels/rankfuse_rf2_splitk.py#L162)); the
+([rankfuse_rf2_splitk.py](../rankfuse/kernels/ablations/rankfuse_rf2_splitk.py#L162)); the
 fused RF2 path has the same fallback ([rankfuse_fused.py](../rankfuse/kernels/rankfuse_fused.py#L812)).
 The benchmark's `prepare` path supplies `order` before graph capture
 ([bench/run_sweep.py](../bench/run_sweep.py#L193)).
@@ -52,14 +52,14 @@ The check job is `scripts/ice/check.sbatch`; all GPU work uses `ice-gpu`, H200, 
 ([bench/run_sweep.py](../bench/run_sweep.py#L100)); Nsight uses
 `--profile-from-start off` and `scripts/ice/ncu_profile.sh`.  `PROFILE_SORT=1`
 profiles only the stable argsort through the new driver mode.  The timing-only
-ablation functions live in [profiling_variants.py](../rankfuse/kernels/profiling_variants.py).
+ablation functions live in [profiling_variants.py](../rankfuse/kernels/ablations/profiling_variants.py).
 
 ## Results
 
 Run:
 
 ```bash
-python analysis/profile_plots.py results/h200_ice_<date>
+python analysis/ablations/profile_plots.py results/h200_ice_<date>
 ```
 
 The script writes CSV/Markdown tables and 200-dpi figures.  It intentionally skips

@@ -269,7 +269,7 @@ def _rf2_metadata(name, x, token_ranks):
         from rankfuse.kernels.rankfuse_rf2_ranges import RangePlan
 
         return dict(plan=RangePlan(token_ranks))
-    from rankfuse.kernels.rankfuse_rf2_bucketed import Plan
+    from rankfuse.kernels.ablations.rankfuse_rf2_bucketed import Plan
 
     return dict(plan=Plan(token_ranks, x.device))
 
@@ -329,7 +329,7 @@ def test_rf2_bucketed_sequential_matches_concurrent():
 
 def test_rf2_bucketed_slices():
     """Fused q/k/v-style projection on the bucketed launch path, above and below 128 tokens."""
-    from rankfuse.kernels.rankfuse_rf2_bucketed import Plan, rf2_bucketed
+    from rankfuse.kernels.ablations.rankfuse_rf2_bucketed import Plan, rf2_bucketed
 
     sizes = [128, 32, 32]
     for T, tuned in [(53, False), (300, False), (300, True)]:

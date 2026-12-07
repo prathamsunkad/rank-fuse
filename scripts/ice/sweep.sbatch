@@ -1,7 +1,7 @@
 #!/bin/bash
 # Kernel benchmark sweep (Level 1) on PACE ICE.
 #   sbatch scripts/ice/sweep.sbatch                                                # Llama-3.1-8B decode
-#   sbatch --export=ALL,CONFIG=bench/configs/llama3_8b_prefill.yaml scripts/ice/sweep.sbatch
+#   sbatch --export=ALL,CONFIG=bench/configs/ablations/llama3_8b_prefill.yaml scripts/ice/sweep.sbatch
 #   sbatch --gres=gpu:h100:1 scripts/ice/sweep.sbatch                              # another GPU type
 #   sbatch --export=ALL,TIMING=eager scripts/ice/sweep.sbatch                      # include launch overhead
 #
@@ -21,7 +21,7 @@ set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 source scripts/ice/env.sh
 
-CONFIG=${CONFIG:-bench/configs/llama3_8b_decode.yaml}
+CONFIG=${CONFIG:-bench/configs/ablations/llama3_8b_decode.yaml}
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
 python -m pytest -q
 python bench/run_sweep.py "$CONFIG" --timing "${TIMING:-graph}"

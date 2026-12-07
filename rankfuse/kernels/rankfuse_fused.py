@@ -8,6 +8,26 @@
                 Kept as an ablation; the current RF2 variants (rf2_segment, rf2_index,
                 rf2_bucketed, rf2_ranges) run on the split-K path through `splitk_pass`
 
+WHAT IS USED (final results, vLLM) AND WHAT IS NOT
+---------------------------------------------------
+FINAL (every reported RankFuse number runs through these):
+    _splitk_shrink_kernel / _splitk_expand_kernel   the split-K pair (section 8), and their bodies:
+                        *_single (one adapter) and *_multi + _frame_rows / _tile_tokens (MULTI, section 9)
+    _config, _block_m, _r_pad, _splitk_shrink_tiles, _split_count, _slice_tables, _scale_table, TUNED
+    splitk_pass / _splitk_pass_multi    launches for rf2_ranges and every multi-adapter kernel
+    _SplitKPlan, _splitk_plan, _launch, _splitk    cached direct launches: rf1_fused, rf2_index
+    RF1Launcher, reserve_workspace      the Stage 1 vLLM op (integration/ops.py, rank_skip.py)
+    rankfuse_lora (split-K branch), rf1_fused
+    compile-time switches: RANK_SKIP, INDEXED, MULTI, LOOP / tiled expand, ALIGNED
+CONTROL ONLY (in the final kernels, set only by control runs that isolate a saving):
+    force_rank > 0 (rf2_*_fw: full width through the RF2 binary), MASK_FLOOR (rf2_ma_splitk_full)
+DIAGNOSTIC ONLY (no kept result uses them):
+    RANK_PROBE 1 / 2 (rf2_probe_read / rf2_probe_branch, kernels/ablations/rankfuse_rf2_segment.py)
+ABLATION ONLY (only in the history tables, results/ablations/ and RF1/RF2_HISTORY.md):
+    the one-kernel path: _lora_tile, _zero_tile, _rf1_fused_kernel, _rf2_fused_kernel (sections 3-4),
+    rankfuse_lora's split_k=0 / rank_sort-without-rank_skip branch, BLOCK_H / BLOCK_N, and the
+    rf1_single / rf2_fused wrappers. Each is marked below with "ABLATION ONLY".
+
 All are thin wrappers around `rankfuse_lora`, which also takes the options a serving engine
 needs: adding into an existing output, several output slices in one launch (fused QKV or
 gate/up projections), and a caller-supplied r_limit so the call is CUDA-graph capturable.
@@ -274,8 +294,8 @@ from triton.runtime import driver
 from rankfuse.interface import MatryoshkaLoRA, register
 from rankfuse.kernels._common import SUPPORTED_DTYPES, check_layout, prepare_r_limit, prepare_rank_order
 
-BLOCK_H = 64
-BLOCK_N = 64
+BLOCK_H = 64  # ABLATION ONLY: tile sizes of the one-kernel path (rf1_single, rf2_fused)
+BLOCK_N = 64  # ABLATION ONLY: as BLOCK_H
 MAX_R_PAD = 256
 
 # Split-K path (section 8). WAVES, EXPAND_BLOCK_N and EXPAND_WARPS: best geometric-mean
@@ -294,6 +314,14 @@ EXPAND_TILED_BLOCK_N = 256
 EXPAND_TILED_WARPS = 8
 MIN_SPLIT_K_TILED = 2  # at least this many shrink slices above EXPAND_TILED_MIN_TOKENS
 USE_ALIGNED_HINT = True  # bench/rf1_ablation.py turns it off to measure it
+
+
+# =====================================================================================================
+# ABLATION ONLY, from here to _splitk_shrink_part: the one-kernel design (docstring sections 3-4).
+# _lora_tile, _zero_tile, _rf1_fused_kernel and _rf2_fused_kernel are launched only by rankfuse_lora's
+# split_k=0 / rank_sort branch, i.e. the rf1_single (fusion ablation) and rf2_fused (first sorted RF2)
+# wrappers at the end of this file. No final result or vLLM path runs them.
+# =====================================================================================================
 
 
 @triton.jit
@@ -513,6 +541,11 @@ def _rf2_fused_kernel(
                 _lora_tile(x_ptr, a_s, b_s, scale_tab_ptr, out_ptr, tok, row_ok, ranks, H_IN,
                            N_MAX, OUT_STRIDE, out_col0, n_cols, r_limit, col_base, cols_per_prog,
                            BM=BM, BH=BH, BN=BN, R=256, HAS_SCALE=HAS_SCALE, ADD_OUT=ADD_OUT)
+
+
+# =====================================================================================================
+# FINAL from here on: the split-K pair (section 8) and its multi-adapter mode (section 9).
+# =====================================================================================================
 
 
 @triton.jit
@@ -853,7 +886,7 @@ def _splitk_shrink_single(x_ptr, a_ptr, ranks_ptr, index_ptr, ws_ptr, count, ws_
             else:
                 if R_PAD >= 256:
                     _splitk_shrink_part(x_ptr, a_s, ws_k, tok, pos, row_ok, H_IN, r_limit, h_lo, K_PER, BM=BM, BH=BH, R=256, R_PAD=R_PAD)
-    elif RANK_PROBE == 1:
+    elif RANK_PROBE == 1:  # DIAGNOSTIC ONLY (this and RANK_PROBE == 2): rf2_probe_read / rf2_probe_branch
         ranks = tl.load(ranks_ptr + tok, mask=row_ok, other=0)
         kept = row_ok & (tl.max(ranks, axis=0) >= 0)  # always true; uses the read without a branch
         _splitk_shrink_part(x_ptr, a_s, ws_k, tok, pos, kept, H_IN, r_limit, h_lo, K_PER, BM=BM, BH=BH, R=R, R_PAD=R_PAD)
@@ -1029,7 +1062,7 @@ def _splitk_expand_single(ws_ptr, ranks_ptr, index_ptr, scale_tab_ptr, b_ptr, ou
                 if R_PAD >= 256:
                     _splitk_expand_part(ws_s, scale_tab_ptr, b_s, out_ptr, tok, pos, row_ok, ranks, T, N_MAX, OUT_STRIDE, r_limit, SPLIT_K, out_col0, n_cols,
                                         col_base, cols_per_prog, BM=BM, BN=BN, R=256, R_PAD=R_PAD, HAS_SCALE=HAS_SCALE, ADD_OUT=ADD_OUT, LOOP=LOOP)
-        elif RANK_PROBE == 1:
+        elif RANK_PROBE == 1:  # DIAGNOSTIC ONLY (this and RANK_PROBE == 2): rf2_probe_read / rf2_probe_branch
             kept = row_ok & (tl.max(ranks, axis=0) >= 0)  # always true; uses the maximum without a branch
             _splitk_expand_part(ws_s, scale_tab_ptr, b_s, out_ptr, tok, pos, kept, ranks, T, N_MAX, OUT_STRIDE, r_limit, SPLIT_K, out_col0, n_cols,
                                 col_base, cols_per_prog, BM=BM, BN=BN, R=R, R_PAD=R_PAD, HAS_SCALE=HAS_SCALE, ADD_OUT=ADD_OUT, LOOP=LOOP)
@@ -1631,7 +1664,7 @@ def rankfuse_lora(
     x [T, h_in]; A_t [r_max, h_in] or [S, r_max, h_in]; B [r_max, h_out] or [S, r_max, n_max];
     token_ranks [T]; scale_table [r_max + 1] fp32 or None. Returns out [T, sum(slice_sizes)].
     rank_sort=False is RF1 (pad to r_limit; split_k picks its path, section 8); rank_sort=True
-    is the one-kernel rf2_fused. rank_skip=True is RF2 on RF1's split-K path: each block runs at
+    is the one-kernel rf2_fused (ABLATION ONLY, as is split_k=0). rank_skip=True is RF2 on RF1's split-K path: each block runs at
     its own rank bucket, over the batch's order (a caller wanting rank order passes sorted inputs),
     or with rank_sort too, over the rank-sorted order (rf2_index; order, or argsort by default).
     full_width=True keeps that same kernel but makes every block take the batch's bucket, the
@@ -1704,6 +1737,8 @@ def rankfuse_lora(
         return _splitk(x, A_t, B, token_ranks, out, add, sizes, r_limit, r_pad, scale_table, split_k,
                        rank_skip, r_limit if full_width or rank_probe == 2 else 0, rank_probe, index=index)
 
+    # ABLATION ONLY from here to the end of this function: the one-kernel path (split_k=0 or rank_sort
+    # without rank_skip), reached only from rf1_single and rf2_fused.
     # Token blocks, column split, and grid.
     block_m = _block_m(num_tokens, r_pad)
     m_tiles = triton.cdiv(num_tokens, block_m)
@@ -1758,6 +1793,8 @@ def rankfuse_fused(
     )
 
 
+# ABLATION ONLY: rf1_single and rf2_fused (the one-kernel path). Kept registered for the RF1/RF2 history
+# tables (results/ablations/h200_2026-10-25) and the correctness tests.
 @register("rf1_single", requires_cuda=True, prepare=prepare_r_limit)
 def rankfuse_single(
     x: torch.Tensor,

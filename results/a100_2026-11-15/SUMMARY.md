@@ -3,7 +3,7 @@
 These are the final kernel results. The code is main at afc6600 plus the retuned
 `rankfuse/kernels/tuned_a100.py` (tune job 15681134), which adds the expand mode (`loop_expand`,
 commit f65d09a) to the per-width search. Sweep job 15684360 ran first the full test suite with the
-table on (2291 passed; `tests/test_multi_adapter.py` excluded because `rankfuse.baselines.multi`
+table on (2291 passed; `tests/ablations/test_multi_adapter.py` excluded because `rankfuse.baselines.ablations.multi`
 imports a missing `bgmv_forward`), then `rf2_ideal_bound`, `rf2_ideal` and `rf2_skew`. The
 configs, shapes and seeds are the same as on 6 Nov (`../a100_2026-11-06/`), and B1 timed the same on
 both days (new/old geomean 0.999). Settings: 4096 × 4096 fp16, add mode, CUDA-graph timing, L2

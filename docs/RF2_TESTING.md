@@ -169,13 +169,13 @@ orders requests in its batch. Whether vLLM can do either is unverified and left 
 | Change or sweep | Why it's needed |
 |---|---|
 | `rf2_index` restored | Without it, results only cover the physically sorted assumption. `rf2_index` vs `rf2_segment` on sorted input isolates the index cost, the price of the weaker assumption |
-| Paired flush timing | Small-batch repeats differed by up to 6.4%, about the size of the overhead being measured (6–8%). Timing the L2 flush right before each repetition cut that to 2.5% (`bench/flush_timing_check.py`), so small-batch overhead numbers are defensible |
+| Paired flush timing | Small-batch repeats differed by up to 6.4%, about the size of the overhead being measured (6–8%). Timing the L2 flush right before each repetition cut that to 2.5% (`bench/ablations/flush_timing_check.py`), so small-batch overhead numbers are defensible |
 | `zipf_1`, `zipf_2` mixes | Existing mixes are uniform-like or exact two-rank splits (`low_frac`). Traffic skewed to low ranks with a long tail of high ranks sits between them, and is where RF1 pays full width for little reason |
 | `rf2_overhead.yaml` | States what RF2 costs when it can't skip (1–128 tokens and single-rank batches), so the report can say where RF2 doesn't help, with a number |
 | `rf2_skew.yaml` | The search for wins: r_max 256, low-rank-heavy mixes, both orders and both assumptions, with all-low and all-high rows bounding each size |
 | `b1_padded` in skew runs | Guards against asymmetry 3: a win over RF1 at r_max 256 counts only if it also holds against B1 |
 | `rf2_bucketed_tuned` in skew runs | `rf2_bucketed_tuned` vs `rf2_bucketed` estimates what larger blocks for narrow buckets would gain (asymmetry 1) |
-| Analysis tables (`analysis/rf2_eval.py`) | One table per question: overhead in µs, net gain over RF1 and B1 under each assumption, skipping alone, share of the ideal captured |
+| Analysis tables (`analysis/ablations/rf2_eval.py`) | One table per question: overhead in µs, net gain over RF1 and B1 under each assumption, skipping alone, share of the ideal captured |
 
 Share of requests per width bucket for the r_max 256 mixes (nine pow2 tiers, 1 to 256):
 

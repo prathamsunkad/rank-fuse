@@ -16,6 +16,10 @@ LoRALinear: out = base(x), then the Matryoshka LoRA delta is added into out by o
     rf2bkt   bucketed RF2 (rankfuse_rf2_bucketed.py, per-bucket kernels on concurrent streams)
     rf2auto  per batch, rf2bkt where use_rf2 picks it (only with ctx.graphed), else rf1
 
+USAGE: the kept result (results/h200_2026-11-03_vllm, via model_forward.py) runs only none / b1 / b3 / rf1.
+b2, rf2sk, rf2seg, rf2bkt and rf2auto are ABLATION ONLY (results/ablations/h200_2026-10-25, tables 10-11)
+and use kernels from rankfuse/kernels/ablations/.
+
 Each request carries one rank; a forward call sets the per-token ranks once (Ctx.set_batch) and
 all layers share them, as a server would. Batches are flattened request-major (token b*S + s).
 The adapter is the generated Matryoshka adapter (scripts/make_adapters.py --model qwen2.5-0.5b
@@ -39,9 +43,9 @@ import rankfuse  # noqa: E402,F401  (registers implementations)
 from rankfuse.baselines import padded, vllm_ops  # noqa: E402
 from rankfuse.interface import MatryoshkaLoRA  # noqa: E402
 from rankfuse.kernels import rankfuse_fused as rf  # noqa: E402
-from rankfuse.kernels import rankfuse_rf2_bucketed as bkt  # noqa: E402
-from rankfuse.kernels import rankfuse_rf2_segment as seg  # noqa: E402
-from rankfuse.kernels import rankfuse_rf2_splitk as sk  # noqa: E402
+from rankfuse.kernels.ablations import rankfuse_rf2_bucketed as bkt  # noqa: E402
+from rankfuse.kernels.ablations import rankfuse_rf2_segment as seg  # noqa: E402
+from rankfuse.kernels.ablations import rankfuse_rf2_splitk as sk  # noqa: E402
 
 MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 ADAPTER = os.path.join(os.environ.get("RF_ADAPTERS", "."), "qwen2.5-0.5b", "matryoshka-0", "adapter_model.safetensors")

@@ -44,6 +44,7 @@ def rankfuse_rf2_index(
                      scale_table=rf._scale_table(lora, x.device))
 
 
+# CONTROL ONLY: rf2_index_fw (every block at the batch width through rf2_index's binary). No kept result uses it.
 @register("rf2_index_fw", requires_cuda=True, prepare=prepare_rank_order)
 def rankfuse_rf2_index_fw(
     x: torch.Tensor,

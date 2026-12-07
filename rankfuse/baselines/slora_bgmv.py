@@ -51,7 +51,7 @@ requested; tests/test_slora_bgmv.py does for its own tests) to add both names to
 `bgmv_forward` at the end of this file is NOT S-LoRA's kernel: it is a Triton rewrite of the bgmv
 contract (one program per token, a CUDA-core dot product per rank row), from
 origin/fix/restore-bgmv-forward (ee44a61, restoring PR #4). It is kept because
-rankfuse/baselines/multi.py (the b4_ma_copies / b4_ma_shared multi-adapter baselines) calls it.
+rankfuse/baselines/ablations/multi.py (the b4_ma_copies / b4_ma_shared multi-adapter baselines) calls it.
 Results from it must be labelled "S-LoRA-style (Triton rewrite)", never "S-LoRA". The real
 kernel is the b4_slora_* path above (and rankfuse/baselines/slora_bgmv_multi.py for many adapters).
 
@@ -313,7 +313,9 @@ def enable_if_requested(names) -> None:
 
 
 # =====================================================================================================
-# Triton rewrite of bgmv (NOT S-LoRA's CUDA kernel), used by rankfuse/baselines/multi.py
+# NOT USED by any final result: everything from here to the end of the file (bgmv_forward and its Triton
+# kernels) serves only rankfuse/baselines/ablations/multi.py. The final B4 is the CUDA kernel above.
+# Triton rewrite of bgmv (NOT S-LoRA's CUDA kernel), used by rankfuse/baselines/ablations/multi.py
 # =====================================================================================================
 # Verbatim from origin/fix/restore-bgmv-forward:rankfuse/baselines/slora_bgmv.py (ee44a61), which
 # restored PR #4's file so that multi.py imports. Label its results "S-LoRA-style (Triton rewrite)".
