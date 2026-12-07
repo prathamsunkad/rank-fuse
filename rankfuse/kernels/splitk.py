@@ -1,36 +1,17 @@
-"""RF1 and RF2 (fused): LoRA kernels that compute the shrink once per program.
+"""The split-K engine: the two Triton kernels that RF1 and every RF2 variant launch.
 
-    rf1_fused   pad every token to the batch maximum rank and mask per token (B1's math), on
-                the split-K path of section 8 (two kernels)
-    rf1_single  the same math in ONE kernel (sections 3-4), kept as the fusion ablation
-    rf2_fused   rf1_single's one kernel, but tokens are sorted by rank and each token block stops
-                at its own maximum rank, so low-rank blocks load and multiply fewer rank rows.
-                Kept as an ablation; the current RF2 variants (rf2_segment, rf2_index,
-                rf2_bucketed, rf2_ranges) run on the split-K path through `splitk_pass`
+It registers nothing itself. Its public pieces, from the top of a call down:
 
-WHAT IS USED (final results, vLLM) AND WHAT IS NOT
----------------------------------------------------
-FINAL (every reported RankFuse number runs through these):
-    _splitk_shrink_kernel / _splitk_expand_kernel   the split-K pair (section 8), and their bodies:
-                        *_single (one adapter) and *_multi + _frame_rows / _tile_tokens (MULTI, section 9)
-    _config, _block_m, _r_pad, _splitk_shrink_tiles, _split_count, _slice_tables, _scale_table, TUNED
-    splitk_pass / _splitk_pass_multi    launches for rf2_ranges and every multi-adapter kernel
-    _SplitKPlan, _splitk_plan, _launch, _splitk    cached direct launches: rf1_fused, rf2_index
-    RF1Launcher, reserve_workspace      the Stage 1 vLLM op (integration/ops.py, rank_skip.py)
-    rankfuse_lora (split-K branch), rf1_fused
-    compile-time switches: RANK_SKIP, INDEXED, MULTI, LOOP / tiled expand, ALIGNED
-CONTROL ONLY (in the final kernels, set only by control runs that isolate a saving):
-    force_rank > 0 (rf2_*_fw: full width through the RF2 binary), MASK_FLOOR (rf2_ma_splitk_full)
-DIAGNOSTIC ONLY (no kept result uses them):
-    RANK_PROBE 1 / 2 (rf2_probe_read / rf2_probe_branch, kernels/ablations/rankfuse_rf2_segment.py)
-ABLATION ONLY (only in the history tables, results/ablations/ and RF1/RF2_HISTORY.md):
-    the one-kernel path: _lora_tile, _zero_tile, _rf1_fused_kernel, _rf2_fused_kernel (sections 3-4),
-    rankfuse_lora's split_k=0 / rank_sort-without-rank_skip branch, BLOCK_H / BLOCK_N, and the
-    rf1_single / rf2_fused wrappers. Each is marked below with "ABLATION ONLY".
+    check_call   check one call's inputs, allocate out, find the batch's maximum rank and width
+    launch       run the kernels over some rows at one width: with its switches off, "generic
+                 RF1" (rf1_fused on the whole batch, rf2_ranges on each bucket's rows)
+    splitk_pass  the two kernel launches for one group of tokens (rf2_bucketed calls it directly);
+                 with multi=MultiTiles, the multi-adapter mode (section 7, rankfuse_multi.py)
+    RF1Launcher  the vLLM plugin's per-layer RF1 with the host work cached (section 8)
 
-All are thin wrappers around `rankfuse_lora`, which also takes the options a serving engine
-needs: adding into an existing output, several output slices in one launch (fused QKV or
-gate/up projections), and a caller-supplied r_limit so the call is CUDA-graph capturable.
+The variant files (rankfuse_rf1.py, rankfuse_rf2_*.py) each own their wrapper and whichever
+switches they need; they differ only in which tokens a block reads and how wide it runs
+(section 4).
 
 =====================================================================================
 1. What this operator computes
@@ -46,214 +27,124 @@ For every token t with rank r_t (rankfuse/interface.py):
     token_ranks [T]             rank of each token; 0 means "no adapter", so y[t] = 0
     y           [T, h_out]      the LoRA delta (or out += delta with add=True)
 
-The two matmuls are called the shrink (x @ A_t.T: h_in -> r numbers per token) and the
-expand (v @ B: r -> h_out numbers per token). v = x @ A_t.T is the intermediate.
+The shrink is v = x @ A_t.T (h_in -> r numbers per token); the expand is y = v @ B (r -> h_out).
+Computing v for more rank columns than a token needs and zeroing the extras (the rank mask)
+gives the same y, so one matmul at the batch's width serves every rank in the batch.
 
 =====================================================================================
-2. Strategy: the same math as B1, in one kernel
+2. The two kernels
 =====================================================================================
 
-B1 (rankfuse/baselines/padded.py) runs this as a chain of PyTorch kernels:
+    _splitk_shrink_kernel  grid (m_tiles, S, n_slices). Program (m, k, s) reduces slice k of
+        h_in (K_PER inputs, a whole number of BH chunks) for token block m over R rank rows,
+        and stores its partial v [BM, R] in fp32 to the workspace ws[s, k, tok, :]. Splitting
+        h_in across S programs that run at once shortens the chain of dependent loads from
+        h_in / BH steps to K_PER / BH (cuBLAS splits a skinny matmul the same way). Without the
+        split, decode-sized batches run about one program per SM, each waiting on its loads.
+    _splitk_expand_kernel  sums the S partials of its tokens, applies the rank mask and the
+        per-rank scale (both act per token, so they commute with the sum), casts v to the
+        output dtype and multiplies by B[:R], writing out or adding into it (add=True). Two
+        layouts:
+          LOOP      grid (m_tiles, n_split, n_slices): each program walks a strip of columns
+                    in BN-wide tiles; n_split aims at EXPAND_WAVES programs per SM.
+          not LOOP  grid (m_tiles, cdiv(h_out, BN), n_slices): each program writes one BM x BN
+                    tile with no loop, which keeps many output writes in flight on long prompts
+                    (a loop that ran once still cost ~30% there).
 
-    r_b = int(token_ranks.max())          host sync
-    v   = x @ A_t[:r_b].T                 cuBLAS, v written to HBM
-    v  *= arange(r_b) < ranks[:, None]    ~4 small kernels, v read and written each time
-    y   = v @ B[:r_b]                     cuBLAS, v read back from HBM
-    y  *= scale                           one more pass over y
+    ws          [n_slices, S, T, R_PAD] fp32, allocated per call (inside a CUDA-graph capture
+                it comes from the graph's pool). At T = 32 with S = 16 it is 128 KiB and stays
+                in L2, so the partials rarely reach HBM.
+    ALIGNED     when every slice width (hence every offset) is a multiple of 16, the expand is
+                told so with tl.multiple_of and the output stores are vectorized. The offsets come
+                from a table in memory, so the compiler cannot infer this (8192-token expand:
+                67 -> 45 us on an H200).
+    Rank 0      needs no special case at a fixed width: its v is masked to zero.
 
-rf1_fused keeps B1's math exactly: pad every token to the batch maximum rank, compute all of
-those rank components, then zero the ones each token does not use (the "rank mask"). Zeroing
-v[t, k] for k >= r_t removes rank component k from token t only, because
-y[t, n] = sum_k v[t, k] * B[k, n]. So B1 vs rf1_fused measures fusion alone: one launch
-instead of ~6-7, and v never leaves the chip.
-
-RF2 adds rank skipping. In rf2_fused the host sorts token indices by rank, so each token block
-holds tokens of similar rank. Each program reads its block's maximum rank and runs a version of
-the tile compiled for the smallest rank bucket (16/32/64/128/256) that covers it. A block of
-rank-8 tokens loads 16 rank rows of A_t and B instead of r_limit. The split-K RF2 variants
-(section 8) skip the same way; RF1 vs RF2 measures the benefit of skipping unused ranks
-(Claim 2).
-
-=====================================================================================
-3. Work split: why the shrink is computed once per program
-=====================================================================================
-
-The grid is (m_tiles, n_split, n_slices):
-    * axis 0 picks a block of BM tokens,
-    * axis 1 picks a contiguous range of cols_per_prog output columns,
-    * axis 2 picks an output slice (1 for a plain projection, 3 for fused QKV).
-
-Every output column of a token needs that token's whole v row, which needs a reduction over
-all of h_in. So each program must compute v for its tokens before it can produce any output.
-rankfuse_mask.py gives each program a single BN-wide column tile, which makes all
-h_out / BN programs of a token block recompute the same v (64x at h_out = 4096).
-
-Here each program computes v once, keeps it in registers, and then loops over every column
-tile in its range, reusing v for each. v is therefore computed n_split times per token block,
-and n_split is chosen as the smallest split that still gives about one program per SM:
-
-    n_split = min(n_tiles, max(1, NUM_SMS // (m_tiles * n_slices)))
-
-    decode,  T = 5,    BM = 16: m_tiles = 1,  n_split = 64 -> grid (1, 64, 1)   on 132 SMs
-    prefill, T = 4096, BM = 64: m_tiles = 64, n_split = 2  -> grid (64, 2, 1)
-
-Decode keeps a large split because a single token block would otherwise run on one SM; the
-repeated shrinks there read x and A_t from L2, not HBM. Prefill already has enough token
-blocks to fill the GPU, so v is computed only twice.
+HBM traffic is x and A_t[:R], B[:R] read once and out written (and read with add=True);
+repeated reads of x and the weights by other programs are usually served from L2.
 
 =====================================================================================
-4. What one program does (_lora_tile)
+3. Launch settings
 =====================================================================================
 
-    K1  read its program ids; skip if its column range starts past its slice's width
-    K2  tok    = its BM token indices (rf2: read from the sorted order); row_ok masks padding
-    K3  ranks  = token_ranks[tok] (0 for padding rows)
-    K4  k      = 0..R-1 rank positions; k_ok masks k >= r_limit
-            rf1: R = R_PAD for every block. rf2: R = smallest bucket >= the block's max rank,
-            and a block whose ranks are all 0 only writes zeros (or nothing, with add=True)
-    K5  shrink: v[BM, R] += x[tok, h chunk] @ A_t[k, h chunk].T over all of h_in (fp32)
-    K6  rank mask: v[t, k] = 0 where k >= ranks[t]
-    K7  scale: v[t, :] *= scale_table[ranks[t]]   ((s * v) @ B == s * (v @ B))
-    K8  cast v to the input dtype for the tensor-core expand (B1's v is also fp16/bf16)
-    K9  expand: for each BN-wide column tile in its range,
-            acc = v @ B[k, cols]; with add=True acc += out[tok, cols]; store to out
+Chosen on the host for each launch, from the width R it runs at and its token count:
 
-HBM traffic is x, A_t[:r_limit], B[:r_limit] read and the output written (and read, with
-add=True); every other read of x, A_t and B by a second program is usually served from L2.
+    _config      block size, warps, BH, stages, tiled-expand BN and LOOP vs not. Default rules
+                 below, overridden per (width, token range) by tuned_a100.py on the GPU it was
+                 tuned on (RANKFUSE_TUNED=0 turns that off). TOKEN_RANGES gives the ranges.
+    _block_m     default tokens per program: 16 up to 128 tokens, else 64 / 32 / 16 by width so v
+                 fits in registers.
+    _split_count S, enough shrink programs to cover the SMs about SPLITK_WAVES times (1 to
+                 MAX_SPLIT_K, at least MIN_SPLIT_K_TILED above EXPAND_TILED_MIN_TOKENS).
+    _splitk_shrink_tiles  lowers the pipeline depth, then BH, when the x and A_t tiles would not
+                 fit in shared memory (fp32, r_max 128-256, smaller GPUs).
+
+The default constants were picked on an H200 (4096 x 4096, r_max 64): best geometric-mean GPU
+time against B1 over T = 1..8192 in a graph-replay sweep.
 
 =====================================================================================
-5. Serving options (rankfuse_lora)
+4. How the RF2 variants reuse the kernels
 =====================================================================================
 
-    add=True        out += delta in the same pass. In a model the delta is added to the base
-                    projection's output; without this, a separate add kernel would read and
-                    write the whole [T, h_out] output again.
+Every variant ends in splitk_pass, so slices, the alignment hint and the tile rules are the same
+for all of them. They differ in which tokens a block reads and how wide it runs:
+
+    rf1_fused     launch, whole batch, the batch's width                       (rankfuse_rf1.py)
+    rf2_ranges    launch per bucket on that bucket's contiguous rows of a
+                  rank-sorted batch, at the bucket's width and settings        (rankfuse_rf2_ranges.py)
+    rf2_bucketed  splitk_pass per bucket at its width, tokens read through
+                  that bucket's index (INDEXED)                                (rankfuse_rf2_bucketed.py)
+    rf2_segment   launch with rank_skip: each block reads its tokens' ranks
+                  and branches to a part compiled for its own bucket
+                  (16/32/64/128/256), over the batch order                     (rankfuse_rf2_segment.py)
+    rf2_index     launch with rank_skip and index: the same over a
+                  rank-sorted index list                                       (rankfuse_rf2_index.py)
+
+Controls: force_rank = r_limit (rf2_segment_fw, rf2_index_fw) makes every block take the batch's
+bucket through the same binary, so segment vs segment_fw is the effect of skipping alone.
+rank_probe 1 / 2 (rf2_probe_read, rf2_probe_branch, in rankfuse_rf2_segment.py) add only the rank
+read, or the read and one branch, at RF1's width, to measure what that costs.
+
+=====================================================================================
+5. Call options (check_call, and every variant's raw-tensor function)
+=====================================================================================
+
+    add=True        out += delta in the same pass, instead of a separate add over [T, h_out].
     slice_sizes     A_t [S, r_max, h_in] and B [S, r_max, n_max] hold S adapters that share x
-                    and write consecutive column ranges of out (vLLM fuses q/k/v and gate/up
-                    into one projection). Slice s writes slice_sizes[s] columns starting at
-                    sum(slice_sizes[:s]); B[s] rows are padded to n_max. Every slice is
-                    handled in the same launch.
+                    and write consecutive column ranges of out (vLLM's fused q/k/v and gate/up).
+                    Slice s writes slice_sizes[s] columns starting at sum(slice_sizes[:s]); B[s]
+                    rows are padded to n_max. Every slice runs in the same launch.
     out             may be a column view of a larger buffer: only out.stride(1) == 1 is needed.
-    r_limit         batch maximum rank. Leave it None in benchmarks so the call pays the same
-                    single host sync as B1. A serving engine passes it (the adapter's r_max
-                    works), which removes every host sync.
-    rank_sort       True: read tokens through a rank-sorted order. Alone, the one-kernel
-                    rf2_fused; with rank_skip, rf2_index.
-    order           with rank_sort: a precomputed rank-sorted token order (the scheduler can build
-                    it once per step and reuse it across layers). Default: torch.argsort.
-    rank_skip       RF2 on the split-K path: each token block runs at its own rank bucket, chosen
-                    in the kernel (rf2_segment; rf2_index with rank_sort).
-    full_width      with rank_skip: every block takes the batch's bucket through the same binary,
-                    the control that isolates skipping (rf2_segment_fw, rf2_index_fw).
-    rank_probe      1 or 2, RF1's split-K path only: add the rank read, or the read and one
-                    branch, at one compiled width (rf2_probe_read, rf2_probe_branch; diagnostics).
-    split_k         without rank_sort or rank_skip. None (default): the split-K path of section 8
-                    with an automatic slice count; 0: the single-kernel path (rf1_single);
-                    n >= 1: split-K with about n slices.
+    r_limit         batch maximum rank. Leave it None in benchmarks so the call pays the same one
+                    host sync as B1; a serving engine passes it, which removes every host sync.
+    scale_table     [r_max + 1] fp32 per-rank scale, or None.
+    split_k         (rf1) None (default): S from _split_count; n >= 1: about n slices.
+    order           (rf2_index) a rank-sorted order built once per step and reused across layers;
+                    default torch.argsort.
+    full_width      (rf2_segment, rf2_index) the control above.
 
-CUDA graphs: with r_limit passed, rankfuse_lora makes no host syncs and allocates nothing but
-`out` (when not given) and rf2's sort. Call it once before capture so the kernels compile and
-the cached scale and slice tables exist; capture and replay then work.
-
-Host cost per eager call (split-K path). _splitk (every rankfuse_lora call on the split-K path:
-RF1, rf2_segment, rf2_index, the probes, and rf2_ranges' per-run calls) caches its launch
-settings per call shape (_SplitKPlan: the same _config / _splitk_shrink_tiles / _split_count rules
-and the same arguments as splitk_pass) and the compiled kernels per Triton specialization, so a
-repeated shape launches the two kernels directly instead of through Triton's Python launcher.
-RF1Launcher is the serving form: checks at setup, r_limit from the caller, a shared workspace and
-direct launches. Both give output bitwise identical to splitk_pass (same compiled kernels, same
-arguments); bench/vllm_rf1_launch.py measures the host time.
+CUDA graphs: with r_limit passed, a call makes no host syncs and allocates only `out` (when not
+given), the workspace and rf2_index's sort. Call it once before capture so the kernels
+compile and the cached scale and slice tables exist; capture and replay then work.
 
 =====================================================================================
-6. Important variables
-=====================================================================================
-
-    r_limit        batch maximum rank (B1's r_b). Rank rows >= r_limit are never needed.
-    R_PAD          r_limit rounded up to 16/32/64/128/256. tl.dot needs every dim >= 16, and
-                   rounding keeps the number of compiled variants small. k_ok makes the
-                   extra rows load as zero, so they contribute nothing.
-    BM, BH, BN     tokens per program, h_in chunk per shrink step, columns per expand step.
-    m_tiles        cdiv(T, BM) token blocks.
-    n_split        column ranges per (token block, slice) = times each v is computed.
-    cols_per_prog  columns owned by one program, a multiple of BN so no tile is shared.
-
-Only block sizes, widths (R, R_PAD) and feature flags (HAS_SCALE, ADD_OUT, ZERO_FILL, ALIGNED,
-LOOP, INDEXED, RANK_SKIP, RANK_PROBE) are tl.constexpr. T, h_in, n_max, r_limit, force_rank and
-cols_per_prog are runtime arguments, so a new batch size does not recompile.
-
-=====================================================================================
-7. Assumptions
+6. Assumptions
 =====================================================================================
 
 * One adapter per call (per slice); every token reads the same A_t and B.
 * x, A_t, B contiguous and sharing one dtype (fp16, bf16, fp32) with out; token_ranks
   int32/int64.
-* Every token rank is <= r_limit. When the caller passes r_limit this is trusted, not
-  checked. A larger rank is silently truncated to r_limit in RF1; in the rank-skipping kernels
-  (rf2_fused, RANK_SKIP) a block whose maximum rank is above R_PAD matches no width and writes
-  nothing, so its rows keep whatever out held.
+* Every token rank is <= r_limit. When the caller passes r_limit this is trusted, not checked.
+  A larger rank is silently truncated to r_limit at a fixed width; with rank_skip a block whose
+  maximum rank is above the width matches no bucket and writes nothing, so its rows keep whatever
+  out held.
 * Offsets are int32, so T * h and r_max * h must stay below 2**31.
+* Only block sizes, widths (R, R_PAD) and feature flags (HAS_SCALE, ADD_OUT, ALIGNED, LOOP,
+  INDEXED, RANK_SKIP, RANK_PROBE) are compile-time constants; T, h_in, n_max, r_limit,
+  force_rank and cols_per_prog are runtime arguments, so a new batch size does not recompile.
 
 =====================================================================================
-8. Split-K path (rf1_fused)
-=====================================================================================
-
-Measured on an H200 (4096 x 4096, r_max 64), the single kernel loses to B1 in a CUDA graph
-for two reasons:
-
-    decode        each program reduces all of h_in alone, one BH chunk after another, with
-                  about one program per SM: the kernel waits on a long chain of loads
-    long prompts  each program expands a BM x (h_out / n_split) strip in BN-wide steps, again
-                  with one program per SM: the output writes reach about a tenth of HBM bandwidth
-
-The split-K path runs two kernels:
-
-    _splitk_shrink_kernel  grid (m_tiles, S, n_slices). Program (m, k, s) reduces slice k
-        of h_in (K_PER inputs, a whole number of BH chunks) for token block m and stores its
-        partial v [BM, R] in fp32 to ws[s, k, tok, :]. The slices run in parallel, so the
-        longest chain of dependent loads is K_PER / BH steps instead of h_in / BH. S is chosen
-        so that m_tiles * S * n_slices is about SPLITK_WAVES x the SM count (at most
-        MAX_SPLIT_K); cuBLAS splits B1's shrink the same way.
-    _splitk_expand_kernel  LOOP: grid (m_tiles, n_split, n_slices). Each program sums the S
-        partials of its tokens, applies the rank mask and the scale (both linear per token, so
-        they commute with the sum), casts v and runs the expand over its column range, adding
-        into out with add=True as before. n_split aims at EXPAND_WAVES programs per SM, so
-        several programs share an SM and overlap their loads and stores.
-        Not LOOP, above EXPAND_TILED_MIN_TOKENS tokens: grid (m_tiles, cdiv(h_out, BN),
-        n_slices), every program owns ONE BM x EXPAND_TILED_BLOCK_N output tile and has no
-        column loop (thousands of programs at long prompts, which keeps many output writes in
-        flight). The shrink then uses at least MIN_SPLIT_K_TILED slices (on an H200: 4 at 2048
-        tokens, 2 at 4096 and 8192).
-
-The expand takes ALIGNED: when every slice width (hence every offset) is a multiple of 16, the
-kernel is told so with tl.multiple_of, which lets the output stores be vectorized. Slice
-offsets come from a table in memory, so the compiler cannot infer this; without the hint the
-stores go out one element at a time (the expand at 8192 tokens took 67 instead of 45 us).
-Single projections and vLLM's fused q/k/v and gate/up layouts are all aligned.
-
-Every RF1 and RF2 variant on this path launches these same kernels through splitk_pass, so
-slices, the hint and tile rules cannot differ between them. Launch settings (block size, warps,
-BH, stages, tiled-expand BN) come from _config for the width a launch runs at: the default rules,
-overridden by the tuned table (tuned_a100.py) on its GPU. RF1, rf2_segment and rf2_index look
-them up at the batch's width; rf2_ranges and rf2_bucketed_tuned at each bucket's. Two settings
-separate the variants: INDEXED (rf2_index reads tokens through a sorted index, rf2_bucketed each
-bucket's tokens through a table) and the rank width (R_PAD for RF1; a fixed bucket per launch
-for rf2_bucketed and rf2_ranges, which runs RF1 on each bucket's contiguous rows; with
-RANK_SKIP, each block's bucket at run time, branching to a part compiled for that width).
-rf2_segment_fw passes force_rank = r_limit, so each block takes the batch's bucket through the
-same binary: rf2_segment vs rf2_segment_fw is the effect of skipping alone, and rf2_segment_fw
-vs rf1_fused is the cost of the rank read and branch. rf2_probe_read and rf2_probe_branch split
-that cost into steps at one compiled width: rf1_fused -> read -> one branch -> rf2_segment_fw, whose
-last step is the extra compiled widths.
-
-ws is [n_slices, S, T, R_PAD] fp32, allocated per call (inside a CUDA-graph capture it comes
-from the graph's memory pool). At T = 32 with S = 16 it is 128 KiB and stays in L2. Rank-0
-rows need no special case: their v is masked to zero. The shrink's pipeline depth, then BH,
-shrink when one stage of x and A_t tiles would not fit in shared memory (fp32 inputs,
-r_max 128-256, GPUs with less shared memory).
-
-=====================================================================================
-9. Multi-adapter mode (MULTI)
+7. Multi-adapter mode (MULTI)
 =====================================================================================
 
 With MULTI=True the same two kernels serve many adapters (rankfuse/multi.py, RF1-MA and RF2-MA in
@@ -279,10 +170,22 @@ rankfuse/kernels/rankfuse_multi.py). splitk_pass(..., multi=MultiTiles) launches
 The MULTI=False path is Tony's code unchanged: the two kernels call _splitk_shrink_single /
 _splitk_expand_single (his kernel bodies, inlined by Triton), and the multi-only parameters default
 to None / False, so the single-adapter specializations compile to the same code as before.
+
+=====================================================================================
+8. Serving fast path (RF1Launcher, reserve_workspace)
+=====================================================================================
+
+The vLLM plugin (rankfuse/integration/ops.py, rank_skip.py) calls one RF1Launcher per layer instead of
+launch(): it checks the weights once, caches a launch plan per (tokens, width) (_SplitKPlan,
+_splitk_plan) and launches the compiled kernels directly (_launch), so a call costs about 25 us of host
+time instead of about 85. It runs the same two kernels with the same settings as launch(), so the
+output is bitwise the same. reserve_workspace gives all layers one shared, static fp32 workspace, which
+CUDA-graph capture needs.
 """
 
 import functools
 import os
+from dataclasses import dataclass
 from typing import NamedTuple
 
 import torch
@@ -291,15 +194,12 @@ import triton.language as tl
 from triton import knobs
 from triton.runtime import driver
 
-from rankfuse.interface import MatryoshkaLoRA, register
-from rankfuse.kernels._common import SUPPORTED_DTYPES, check_layout, prepare_r_limit, prepare_rank_order
+from rankfuse.interface import MatryoshkaLoRA
+from rankfuse.kernels._common import SUPPORTED_DTYPES
 
-BLOCK_H = 64  # ABLATION ONLY: tile sizes of the one-kernel path (rf1_single, rf2_fused)
-BLOCK_N = 64  # ABLATION ONLY: as BLOCK_H
 MAX_R_PAD = 256
 
-# Split-K path (section 8). WAVES, EXPAND_BLOCK_N and EXPAND_WARPS: best geometric-mean
-# GPU time against B1 over T = 1..8192 in a graph-replay sweep on an H200 (4096 x 4096, r_max 64).
+# Default launch rules (section 3), overridden per width by tuned_a100.py on its GPU.
 SPLITK_BLOCK_H = 128  # h_in chunk per shrink step
 SPLITK_STAGES = 3  # loads in flight in the shrink loop
 SPLITK_WAVES = 1  # shrink programs per SM to aim for when choosing the slice count
@@ -314,238 +214,6 @@ EXPAND_TILED_BLOCK_N = 256
 EXPAND_TILED_WARPS = 8
 MIN_SPLIT_K_TILED = 2  # at least this many shrink slices above EXPAND_TILED_MIN_TOKENS
 USE_ALIGNED_HINT = True  # bench/rf1_ablation.py turns it off to measure it
-
-
-# =====================================================================================================
-# ABLATION ONLY, from here to _splitk_shrink_part: the one-kernel design (docstring sections 3-4).
-# _lora_tile, _zero_tile, _rf1_fused_kernel and _rf2_fused_kernel are launched only by rankfuse_lora's
-# split_k=0 / rank_sort branch, i.e. the rf1_single (fusion ablation) and rf2_fused (first sorted RF2)
-# wrappers at the end of this file. No final result or vLLM path runs them.
-# =====================================================================================================
-
-
-@triton.jit
-def _lora_tile(
-    x_ptr,
-    a_ptr,
-    b_ptr,
-    scale_tab_ptr,
-    out_ptr,
-    tok,
-    row_ok,
-    ranks,
-    H_IN,
-    N_MAX,
-    OUT_STRIDE,
-    out_col0,
-    n_cols,
-    r_limit,
-    col_base,
-    cols_per_prog,
-    BM: tl.constexpr,
-    BH: tl.constexpr,
-    BN: tl.constexpr,
-    R: tl.constexpr,
-    HAS_SCALE: tl.constexpr,
-    ADD_OUT: tl.constexpr,
-):
-    # K4: rank positions up to this tile's bucket; rows >= r_limit load as zero.
-    k = tl.arange(0, R)
-    k_ok = k < r_limit
-
-    # K5: shrink, once per program. Each step loads x[tok, h] [BM, BH] and A_t[k, h] [R, BH];
-    # both are contiguous along h, so the loads are coalesced.
-    v = tl.zeros((BM, R), dtype=tl.float32)
-    for h_start in range(0, H_IN, BH):
-        h = h_start + tl.arange(0, BH)
-        h_ok = h < H_IN
-        x = tl.load(
-            x_ptr + tok[:, None] * H_IN + h[None, :],
-            mask=row_ok[:, None] & h_ok[None, :],
-            other=0.0,
-        )
-        a = tl.load(
-            a_ptr + k[:, None] * H_IN + h[None, :],
-            mask=k_ok[:, None] & h_ok[None, :],
-            other=0.0,
-        )
-        v += tl.dot(x, tl.trans(a), input_precision="ieee")
-
-    # K6: B1's rank mask, applied in registers instead of ~4 kernels over v in HBM.
-    v = tl.where(k[None, :] < ranks[:, None], v, 0.0)
-
-    # K7: per-token scale on v (one small tile) instead of on every output tile.
-    if HAS_SCALE:
-        scale = tl.load(scale_tab_ptr + ranks, mask=row_ok, other=0.0)
-        v = v * scale[:, None]
-
-    # K8: tensor-core inputs must share B's dtype; B1 rounds v to this dtype too.
-    v_in = v.to(out_ptr.dtype.element_ty)
-
-    # K9: expand. cols_per_prog is a multiple of BN, so a tile never crosses into the next
-    # program's range and cols < n_cols is the only bound to check.
-    for col_start in range(0, cols_per_prog, BN):
-        cols = col_base + col_start + tl.arange(0, BN)
-        col_ok = cols < n_cols
-        b = tl.load(
-            b_ptr + k[:, None] * N_MAX + cols[None, :],
-            mask=k_ok[:, None] & col_ok[None, :],
-            other=0.0,
-        )
-        acc = tl.dot(v_in, b, input_precision="ieee")
-        ptrs = out_ptr + tok[:, None] * OUT_STRIDE + out_col0 + cols[None, :]
-        mask = row_ok[:, None] & col_ok[None, :]
-        if ADD_OUT:
-            acc += tl.load(ptrs, mask=mask, other=0.0).to(tl.float32)
-        tl.store(ptrs, acc, mask=mask)
-
-
-@triton.jit
-def _zero_tile(
-    out_ptr,
-    tok,
-    row_ok,
-    OUT_STRIDE,
-    out_col0,
-    n_cols,
-    col_base,
-    cols_per_prog,
-    BM: tl.constexpr,
-    BN: tl.constexpr,
-):
-    # A block whose tokens all have rank 0 has an all-zero delta.
-    zeros = tl.zeros((BM, BN), dtype=out_ptr.dtype.element_ty)
-    for col_start in range(0, cols_per_prog, BN):
-        cols = col_base + col_start + tl.arange(0, BN)
-        tl.store(
-            out_ptr + tok[:, None] * OUT_STRIDE + out_col0 + cols[None, :],
-            zeros,
-            mask=row_ok[:, None] & (cols[None, :] < n_cols),
-        )
-
-
-@triton.jit
-def _rf1_fused_kernel(
-    x_ptr,
-    a_ptr,
-    b_ptr,
-    ranks_ptr,
-    scale_tab_ptr,
-    out_ptr,
-    slice_off_ptr,
-    slice_size_ptr,
-    T,
-    H_IN,
-    N_MAX,
-    OUT_STRIDE,
-    r_limit,
-    cols_per_prog,
-    A_SLICE,
-    B_SLICE,
-    BM: tl.constexpr,
-    BH: tl.constexpr,
-    BN: tl.constexpr,
-    R_PAD: tl.constexpr,
-    HAS_SCALE: tl.constexpr,
-    ADD_OUT: tl.constexpr,
-):
-    # K1: which slice and column range; programs past a narrow slice's width have no work.
-    pid_m = tl.program_id(0)
-    pid_s = tl.program_id(2)
-    out_col0 = tl.load(slice_off_ptr + pid_s)
-    n_cols = tl.load(slice_size_ptr + pid_s)
-    col_base = tl.program_id(1) * cols_per_prog
-    if col_base < n_cols:
-        # K2-K3: this program's tokens, in batch order, and their ranks.
-        rows = pid_m * BM + tl.arange(0, BM)
-        row_ok = rows < T
-        ranks = tl.load(ranks_ptr + rows, mask=row_ok, other=0)
-        _lora_tile(
-            x_ptr, a_ptr + pid_s * A_SLICE, b_ptr + pid_s * B_SLICE, scale_tab_ptr, out_ptr,
-            rows, row_ok, ranks, H_IN, N_MAX, OUT_STRIDE, out_col0, n_cols, r_limit,
-            col_base, cols_per_prog,
-            BM=BM, BH=BH, BN=BN, R=R_PAD, HAS_SCALE=HAS_SCALE, ADD_OUT=ADD_OUT,
-        )
-
-
-@triton.jit
-def _rf2_fused_kernel(
-    x_ptr,
-    a_ptr,
-    b_ptr,
-    ranks_ptr,
-    order_ptr,
-    scale_tab_ptr,
-    out_ptr,
-    slice_off_ptr,
-    slice_size_ptr,
-    T,
-    H_IN,
-    N_MAX,
-    OUT_STRIDE,
-    r_limit,
-    cols_per_prog,
-    A_SLICE,
-    B_SLICE,
-    BM: tl.constexpr,
-    BH: tl.constexpr,
-    BN: tl.constexpr,
-    R_PAD: tl.constexpr,
-    HAS_SCALE: tl.constexpr,
-    ADD_OUT: tl.constexpr,
-    ZERO_FILL: tl.constexpr,
-):
-    pid_m = tl.program_id(0)
-    pid_s = tl.program_id(2)
-    out_col0 = tl.load(slice_off_ptr + pid_s)
-    n_cols = tl.load(slice_size_ptr + pid_s)
-    col_base = tl.program_id(1) * cols_per_prog
-    if col_base < n_cols:
-        # K2-K3: this program's tokens come from the rank-sorted order, so the block holds
-        # tokens of similar rank; outputs are written back to each token's own row.
-        pos = pid_m * BM + tl.arange(0, BM)
-        row_ok = pos < T
-        tok = tl.load(order_ptr + pos, mask=row_ok, other=0)
-        ranks = tl.load(ranks_ptr + tok, mask=row_ok, other=0)
-        tile_rank = tl.max(ranks, axis=0)
-        a_s = a_ptr + pid_s * A_SLICE
-        b_s = b_ptr + pid_s * B_SLICE
-
-        # K4: run the tile compiled for the smallest rank bucket covering this block. The
-        # R_PAD checks are compile-time, so buckets above the batch's bucket are not built.
-        if tile_rank == 0:
-            if ZERO_FILL:
-                _zero_tile(out_ptr, tok, row_ok, OUT_STRIDE, out_col0, n_cols, col_base,
-                           cols_per_prog, BM=BM, BN=BN)
-        elif tile_rank <= 16:
-            _lora_tile(x_ptr, a_s, b_s, scale_tab_ptr, out_ptr, tok, row_ok, ranks, H_IN, N_MAX,
-                       OUT_STRIDE, out_col0, n_cols, r_limit, col_base, cols_per_prog,
-                       BM=BM, BH=BH, BN=BN, R=16, HAS_SCALE=HAS_SCALE, ADD_OUT=ADD_OUT)
-        elif tile_rank <= 32:
-            if R_PAD >= 32:
-                _lora_tile(x_ptr, a_s, b_s, scale_tab_ptr, out_ptr, tok, row_ok, ranks, H_IN,
-                           N_MAX, OUT_STRIDE, out_col0, n_cols, r_limit, col_base, cols_per_prog,
-                           BM=BM, BH=BH, BN=BN, R=32, HAS_SCALE=HAS_SCALE, ADD_OUT=ADD_OUT)
-        elif tile_rank <= 64:
-            if R_PAD >= 64:
-                _lora_tile(x_ptr, a_s, b_s, scale_tab_ptr, out_ptr, tok, row_ok, ranks, H_IN,
-                           N_MAX, OUT_STRIDE, out_col0, n_cols, r_limit, col_base, cols_per_prog,
-                           BM=BM, BH=BH, BN=BN, R=64, HAS_SCALE=HAS_SCALE, ADD_OUT=ADD_OUT)
-        elif tile_rank <= 128:
-            if R_PAD >= 128:
-                _lora_tile(x_ptr, a_s, b_s, scale_tab_ptr, out_ptr, tok, row_ok, ranks, H_IN,
-                           N_MAX, OUT_STRIDE, out_col0, n_cols, r_limit, col_base, cols_per_prog,
-                           BM=BM, BH=BH, BN=BN, R=128, HAS_SCALE=HAS_SCALE, ADD_OUT=ADD_OUT)
-        else:
-            if R_PAD >= 256:
-                _lora_tile(x_ptr, a_s, b_s, scale_tab_ptr, out_ptr, tok, row_ok, ranks, H_IN,
-                           N_MAX, OUT_STRIDE, out_col0, n_cols, r_limit, col_base, cols_per_prog,
-                           BM=BM, BH=BH, BN=BN, R=256, HAS_SCALE=HAS_SCALE, ADD_OUT=ADD_OUT)
-
-
-# =====================================================================================================
-# FINAL from here on: the split-K pair (section 8) and its multi-adapter mode (section 9).
-# =====================================================================================================
 
 
 @triton.jit
@@ -564,7 +232,7 @@ def _splitk_shrink_part(x_ptr, a_s, ws_k, tok, pos, row_ok, H_IN, r_limit, h_lo,
     tl.store(ws_k + pos[:, None] * R_PAD + k[None, :], v, mask=row_ok[:, None])
 
 
-# ---- Multi-adapter mode (MULTI=True; see section 9) -------------------------------------------------
+# ---- Multi-adapter mode (MULTI=True; see section 7) -------------------------------------------------
 # Tokens come from a per-step tile table and weights from a page pool. Every helper below is used only
 # under MULTI, so the single-adapter specializations (MULTI=False) compile exactly as before.
 
@@ -842,7 +510,7 @@ def _splitk_shrink_kernel(
     TOKEN_RANKS: tl.constexpr = False,
 ):
     if MULTI:
-        # Section 9: tiles from the tile table (index_ptr is the token order), paged A rows.
+        # Section 7: tiles from the tile table (index_ptr is the token order), paged A rows.
         _splitk_shrink_multi(x_ptr, a_ptr, ranks_ptr, index_ptr, ws_ptr, ws_row0, T, H_IN, force_rank, MASK_FLOOR, K_PER,
                              WS_SLICE, tiles_ptr, pt_ptr, mslice_ptr, PT_LD, FRAME, BM=BM, BH=BH, R=R, R_PAD=R_PAD, RANK_SKIP=RANK_SKIP,
                              ALIGNED=ALIGNED, OFF64=OFF64, TOKEN_RANKS=TOKEN_RANKS)
@@ -856,7 +524,7 @@ def _splitk_shrink_kernel(
 def _splitk_shrink_single(x_ptr, a_ptr, ranks_ptr, index_ptr, ws_ptr, count, ws_row0, T, H_IN, r_limit, force_rank, K_PER,
                           A_SLICE, WS_SLICE, BM: tl.constexpr, BH: tl.constexpr, R: tl.constexpr, R_PAD: tl.constexpr,
                           INDEXED: tl.constexpr, RANK_SKIP: tl.constexpr, RANK_PROBE: tl.constexpr):
-    # Section 8, phase 1: token block m, h_in slice k, output slice s.
+    # Section 2, the shrink: token block m, h_in slice k, output slice s.
     pid_k = tl.program_id(1)
     pid_s = tl.program_id(2)
     pos = tl.program_id(0) * BM + tl.arange(0, BM)
@@ -995,7 +663,7 @@ def _splitk_expand_kernel(
     TOKEN_RANKS: tl.constexpr = False,
 ):
     if MULTI:
-        # Section 9: tiles from the tile table (index_ptr is the token order), paged B rows,
+        # Section 7: tiles from the tile table (index_ptr is the token order), paged B rows,
         # per-adapter scales (scale_tab_ptr is [adapters, SCALE_LD]).
         _splitk_expand_multi(ws_ptr, ranks_ptr, index_ptr, scale_tab_ptr, b_ptr, out_ptr, slice_off_ptr, slice_size_ptr, ws_row0, T,
                              OUT_STRIDE, force_rank, MASK_FLOOR, cols_per_prog, SPLIT_K, WS_SLICE, tiles_ptr, pt_ptr,
@@ -1014,7 +682,7 @@ def _splitk_expand_single(ws_ptr, ranks_ptr, index_ptr, scale_tab_ptr, b_ptr, ou
                           BM: tl.constexpr, BN: tl.constexpr, R: tl.constexpr, R_PAD: tl.constexpr, HAS_SCALE: tl.constexpr,
                           ADD_OUT: tl.constexpr, ALIGNED: tl.constexpr, LOOP: tl.constexpr, INDEXED: tl.constexpr,
                           RANK_SKIP: tl.constexpr, RANK_PROBE: tl.constexpr):
-    # Section 8, phase 2. With LOOP each program walks a column strip; without it (above
+    # Section 2, the expand. With LOOP each program walks a column strip; without it (above
     # EXPAND_TILED_MIN_TOKENS) each program owns one BM x BN output tile.
     pid_s = tl.program_id(2)
     out_col0 = tl.load(slice_off_ptr + pid_s)
@@ -1209,7 +877,7 @@ def splitk_pass(x, A_t, B, token_ranks, out, add, sizes, scale_table, ws, r_limi
                 shrink_warps=4, expand_warps=None, tiled=None, multi=None, mask_floor=0, token_ranks_width=True):
     """Launch the two split-K kernels for one group of tokens; every RF1 and RF2 variant comes here.
 
-    multi: a MultiTiles (section 9) for the multi-adapter mode; A_t and B are then the weight pools.
+    multi: a MultiTiles (section 7) for the multi-adapter mode; A_t and B are then the weight pools.
     mask_floor (multi only): load at least this many rank rows per tile (a control: the bytes the
     per-tile rank masking saves); 0 normally. token_ranks_width (multi only): each tile's width from its
     tokens' ranks at run time (default), or False: from the tile table's limit column (cheaper; follows
@@ -1276,7 +944,7 @@ def splitk_pass(x, A_t, B, token_ranks, out, add, sizes, scale_table, ws, r_limi
 
 
 class MultiTiles(NamedTuple):
-    """What splitk_pass needs for the multi-adapter mode (section 9); rankfuse.kernels.rankfuse_multi
+    """What splitk_pass needs for the multi-adapter mode (section 7); rankfuse.kernels.rankfuse_multi
     builds it from a MultiMeta and a PagedWeights.
 
         tiles        [capacity, 5] int32: adapter, first position, length, group limit, first token
@@ -1352,6 +1020,138 @@ def _splitk_pass_multi(x, A_pool, B_pool, token_ranks, out, add, sizes, scale_ta
         TOKEN_RANKS=token_ranks_width, num_warps=warps, num_stages=2,
     )
     return out
+
+
+
+def launch(x, A_t, B, token_ranks, out, add, sizes, r_limit, width, scale_table=None, split_k=None, *,
+           rank_skip=False, force_rank=0, rank_probe=0, index=None):
+    """Run the two kernels over the rows of x at `width` rank rows; returns out (section 2).
+
+    With the switches off this is RF1 on these rows, "generic RF1": rf1_fused runs it on the whole
+    batch at the batch's width, rf2_ranges once per bucket on that bucket's rows at the bucket's
+    width. The keyword switches are the in-kernel RF2 variants (section 4) and are set only by
+    rankfuse_rf2_segment.py and rankfuse_rf2_index.py: rank_skip (each block at its own bucket),
+    force_rank (no block below this rank: the full-width control), rank_probe (diagnostics) and
+    index (read tokens through this rank-sorted order). Inputs are taken as checked (check_call):
+    A_t [S, r_max, h_in], B [S, r_max, n_max], sizes the S slice widths, r_limit <= width, and
+    split_k None (automatic) or a positive slice count."""
+    num_tokens, h_in = x.shape
+    n_slices = A_t.shape[0]
+    device_index = x.device.index or 0
+    cfg = _config(width, num_tokens, device_index)
+    block_m = cfg["bm"]
+    m_tiles = triton.cdiv(num_tokens, block_m)
+    bh, stages = _splitk_shrink_tiles(block_m, width, x.element_size(), device_index, cfg["bh"], cfg["stages"])
+    tiled = cfg["tiled"]
+    split_k, k_per = _split_count(h_in, tiled, m_tiles, n_slices, _num_sms(device_index), bh, split_k)
+    ws = torch.empty((n_slices, split_k, num_tokens, width), dtype=torch.float32, device=x.device)
+    return splitk_pass(x, A_t, B, token_ranks, out, add, sizes, scale_table, ws, r_limit, width, split_k, k_per, block_m, bh, stages,
+                       index=index, rank_skip=rank_skip, rank_probe=rank_probe, force_rank=force_rank,
+                       block_n=cfg["bn"], shrink_warps=cfg["shrink_warps"], expand_warps=cfg["expand_warps"],
+                       tiled=tiled)
+
+
+@dataclass
+class Call:
+    """A checked call: what check_call returns and launch takes."""
+
+    A_t: torch.Tensor  # [S, r_max, h_in]
+    B: torch.Tensor  # [S, r_max, n_max]
+    sizes: tuple[int, ...]  # output columns of each slice
+    out: torch.Tensor  # [T, sum(sizes)]
+    r_limit: int  # batch maximum rank
+    width: int  # r_limit rounded up to 16/32/64/128/256: the batch's bucket
+    empty: bool  # no tokens: nothing to launch, return out as is
+
+
+def check_call(
+    x: torch.Tensor,
+    A_t: torch.Tensor,
+    B: torch.Tensor,
+    token_ranks: torch.Tensor,
+    *,
+    out: torch.Tensor | None = None,
+    add: bool = False,
+    slice_sizes: list[int] | tuple[int, ...] | None = None,
+    r_limit: int | None = None,
+) -> Call:
+    """Check one call's inputs, allocate out if needed, and find the batch's width (section 5).
+
+    x [T, h_in]; A_t [r_max, h_in] or [S, r_max, h_in]; B [r_max, h_out] or [S, r_max, n_max];
+    token_ranks [T]. Without r_limit this pays one host sync to read the batch maximum rank; a
+    serving engine passes it, which leaves the call with no host sync (CUDA-graph capturable)."""
+    if A_t.dim() == 2:
+        A_t = A_t.unsqueeze(0)
+    if B.dim() == 2:
+        B = B.unsqueeze(0)
+    n_slices, r_max, h_in = A_t.shape
+    if B.dim() != 3 or B.shape[0] != n_slices or B.shape[1] != r_max:
+        raise ValueError(f"B must be [{n_slices}, {r_max}, n] to match A_t {tuple(A_t.shape)}")
+    n_max = B.shape[2]
+    sizes = tuple(int(s) for s in slice_sizes) if slice_sizes is not None else (n_max,) * n_slices
+    if len(sizes) != n_slices or not all(0 < s <= n_max for s in sizes):
+        raise ValueError(f"slice_sizes must give {n_slices} widths in [1, {n_max}], got {sizes}")
+
+    if not x.is_cuda or x.ndim != 2 or x.shape[1] != h_in:
+        raise ValueError(f"x must be a CUDA tensor of shape [T, {h_in}]")
+    if x.dtype not in SUPPORTED_DTYPES or A_t.dtype != x.dtype or B.dtype != x.dtype:
+        raise ValueError("x, A_t, and B must share a supported floating dtype")
+    if token_ranks.ndim != 1 or token_ranks.numel() != x.shape[0]:
+        raise ValueError("token_ranks must be [T]")
+    if token_ranks.dtype not in (torch.int32, torch.int64):
+        raise ValueError("token_ranks must be int32 or int64")
+    if any(t.device != x.device for t in (A_t, B, token_ranks)):
+        raise ValueError("all inputs must be on the same CUDA device")
+    if not all(t.is_contiguous() for t in (x, A_t, B, token_ranks)):
+        raise ValueError("x, A_t, B, and token_ranks must be contiguous")
+
+    num_tokens = x.shape[0]
+    total = sum(sizes)
+    if out is None:
+        if add:
+            raise ValueError("add=True needs an existing out to add into")
+        out = torch.empty((num_tokens, total), dtype=x.dtype, device=x.device)
+    elif (
+        tuple(out.shape) != (num_tokens, total)
+        or out.dtype != x.dtype
+        or out.device != x.device
+        or out.stride(1) != 1
+    ):
+        raise ValueError(f"out must be [{num_tokens}, {total}] {x.dtype} with unit column stride")
+    if num_tokens == 0:
+        return Call(A_t, B, sizes, out, 0, 16, True)
+
+    # Batch maximum rank. min and max come back in one transfer (one host sync).
+    if r_limit is None:
+        lo, r_limit = torch.stack(torch.aminmax(token_ranks)).tolist()
+        if lo < 0 or r_limit > r_max:
+            raise ValueError(f"token ranks must be in [0, {r_max}]")
+    elif not 0 <= r_limit <= r_max:
+        raise ValueError(f"r_limit must be in [0, {r_max}]")
+    width = bucket_width(r_limit)
+    if width > MAX_R_PAD:
+        raise ValueError(f"ranks above {MAX_R_PAD} are not supported")
+    return Call(A_t, B, sizes, out, r_limit, width, False)
+
+
+def bucket_width(rank: int) -> int:
+    """Rank rows a group whose maximum rank is `rank` runs at: 16/32/64/128/256 (tl.dot needs >= 16)."""
+    return max(16, triton.next_power_of_2(max(rank, 1)))
+
+
+def rankfuse_lora(x, A_t, B, token_ranks, *, out=None, add=False, slice_sizes=None, r_limit=None, scale_table=None,
+                  split_k=None):
+    """RF1 on raw tensors: check_call + launch with every RF2 switch off (generic RF1).
+
+    The same call as rankfuse_rf1.rf1, kept under its old name for the serving harnesses, the
+    RF1Launcher equivalence tests and bench/run_multi_sweep.py (RF1 per adapter). RF1Launcher is
+    bitwise equal to it (tests/test_vllm_integration_launch.py)."""
+    if split_k is not None and split_k < 1:
+        raise ValueError(f"split_k must be None or positive, got {split_k}")
+    c = check_call(x, A_t, B, token_ranks, out=out, add=add, slice_sizes=slice_sizes, r_limit=r_limit)
+    if c.empty:
+        return c.out
+    return launch(x, c.A_t, c.B, token_ranks, c.out, add, c.sizes, c.r_limit, c.width, scale_table, split_k)
 
 
 def _settings_key() -> tuple:
@@ -1494,28 +1294,6 @@ def _launch(plan, x, A_t, B, token_ranks, index, out, ws, r_limit, force_rank, s
     expand.run(g[0], g[1], g[2], stream, expand.function, expand.packed_metadata, None, None, None, *expand_args)
 
 
-def _splitk(x, A_t, B, token_ranks, out, add, sizes, r_limit, r_pad, scale_table, split_k, rank_skip, force_rank, rank_probe,
-            index=None):
-    """Section 8: split-K shrink into an fp32 workspace, then sum + mask + scale + expand. index: read
-    the tokens through this order (rf2_index) instead of the batch order.
-
-    The same launches as splitk_pass(..., index=index, rank_skip=rank_skip, rank_probe=rank_probe,
-    force_rank=force_rank) with _config's settings at r_pad, through a cached plan (_SplitKPlan)
-    and direct launches of the compiled kernels (_launch): bitwise the same output."""
-    num_tokens, h_in = x.shape
-    n_slices, r_max, _ = A_t.shape
-    plan = _splitk_plan(num_tokens, h_in, n_slices, r_max, B.shape[2], sizes, r_pad, x.element_size(), add,
-                        scale_table is not None, out.stride(0), x.device.index or 0, split_k, rank_skip, rank_probe,
-                        index is not None)
-    ws = torch.empty(plan.ws_numel, dtype=torch.float32, device=x.device)
-    offsets, widths = _slice_tables(sizes, x.device)
-    # When a table goes unused, another tensor stands in for its pointer (as in splitk_pass).
-    scales = out if scale_table is None else scale_table
-    _launch(plan, x, A_t, B, token_ranks, token_ranks if index is None else index, out, ws, r_limit, force_rank,
-            scales, offsets, widths)
-    return out
-
-
 # ---------------------------------------------------------------------------------------------
 # Serving fast path
 # ---------------------------------------------------------------------------------------------
@@ -1551,13 +1329,13 @@ def _max_ws_numel(max_tokens, h_in, n_slices, r_max, n_max, sizes, r_pad_max, el
 
 
 class RF1Launcher:
-    """rankfuse_lora's RF1 split-K path for one adapter's weights, with the per-call host work removed.
+    """RF1 (launch(), generic RF1) for one adapter's weights, with the per-call host work removed (section 8).
 
         launcher = RF1Launcher(A_t, B, slice_sizes, max_tokens=8192)       # once, at load time
         launcher(x, token_ranks, out, r_limit=r)                            # every layer call
 
     Same kernels, launch settings and arguments as
-    `rankfuse_lora(x, A_t, B, token_ranks, out=out, add=add, slice_sizes=slice_sizes,
+    `rankfuse_rf1.rf1(x, A_t, B, token_ranks, out=out, add=add, slice_sizes=slice_sizes,
     r_limit=r_limit, scale_table=scale_table)` (splitk_pass's RF1 launch: R = R_PAD, no index, no
     rank skipping), so the result is bitwise identical. What changes is the host side of a call:
 
@@ -1639,191 +1417,3 @@ class RF1Launcher:
         _launch(plan, x, self.A_t, self.B, token_ranks, token_ranks, out, self.ws, r_limit, 0, scales, self.offsets,
                 self.widths)
         return out
-
-
-def rankfuse_lora(
-    x: torch.Tensor,
-    A_t: torch.Tensor,
-    B: torch.Tensor,
-    token_ranks: torch.Tensor,
-    *,
-    out: torch.Tensor | None = None,
-    add: bool = False,
-    slice_sizes: list[int] | tuple[int, ...] | None = None,
-    r_limit: int | None = None,
-    scale_table: torch.Tensor | None = None,
-    rank_sort: bool = False,
-    order: torch.Tensor | None = None,
-    split_k: int | None = None,
-    rank_skip: bool = False,
-    full_width: bool = False,
-    rank_probe: int = 0,
-) -> torch.Tensor:
-    """Fused Matryoshka LoRA: out[:, slice s] (+)= scale * x @ A_t[s, :r].T @ B[s, :r, :size_s].
-
-    x [T, h_in]; A_t [r_max, h_in] or [S, r_max, h_in]; B [r_max, h_out] or [S, r_max, n_max];
-    token_ranks [T]; scale_table [r_max + 1] fp32 or None. Returns out [T, sum(slice_sizes)].
-    rank_sort=False is RF1 (pad to r_limit; split_k picks its path, section 8); rank_sort=True
-    is the one-kernel rf2_fused (ABLATION ONLY, as is split_k=0). rank_skip=True is RF2 on RF1's split-K path: each block runs at
-    its own rank bucket, over the batch's order (a caller wanting rank order passes sorted inputs),
-    or with rank_sort too, over the rank-sorted order (rf2_index; order, or argsort by default).
-    full_width=True keeps that same kernel but makes every block take the batch's bucket, the
-    control that isolates skipping. rank_probe=1 or 2 is RF1's full width plus the rank read, or
-    the read and one branch (diagnostics). See the module docstring, section 5, for every option.
-    """
-    if split_k is not None and split_k < 0:
-        raise ValueError(f"split_k must be None, 0 or positive, got {split_k}")
-    if rank_skip and split_k == 0:
-        raise ValueError("rank_skip runs on the split-K path; it cannot take split_k=0")
-    if rank_probe not in (0, 1, 2) or (rank_probe and (rank_skip or rank_sort or split_k == 0)):
-        raise ValueError("rank_probe is 1 or 2, on RF1's split-K path only")
-    if full_width and not rank_skip:
-        raise ValueError("full_width is the control for rank_skip; it needs rank_skip=True")
-    if A_t.dim() == 2:
-        A_t = A_t.unsqueeze(0)
-    if B.dim() == 2:
-        B = B.unsqueeze(0)
-    n_slices, r_max, h_in = A_t.shape
-    if B.dim() != 3 or B.shape[0] != n_slices or B.shape[1] != r_max:
-        raise ValueError(f"B must be [{n_slices}, {r_max}, n] to match A_t {tuple(A_t.shape)}")
-    n_max = B.shape[2]
-    sizes = tuple(int(s) for s in slice_sizes) if slice_sizes is not None else (n_max,) * n_slices
-    if len(sizes) != n_slices or not all(0 < s <= n_max for s in sizes):
-        raise ValueError(f"slice_sizes must give {n_slices} widths in [1, {n_max}], got {sizes}")
-
-    if not x.is_cuda or x.ndim != 2 or x.shape[1] != h_in:
-        raise ValueError(f"x must be a CUDA tensor of shape [T, {h_in}]")
-    if x.dtype not in SUPPORTED_DTYPES or A_t.dtype != x.dtype or B.dtype != x.dtype:
-        raise ValueError("x, A_t, and B must share a supported floating dtype")
-    if token_ranks.ndim != 1 or token_ranks.numel() != x.shape[0]:
-        raise ValueError("token_ranks must be [T]")
-    if token_ranks.dtype not in (torch.int32, torch.int64):
-        raise ValueError("token_ranks must be int32 or int64")
-    if any(t.device != x.device for t in (A_t, B, token_ranks)):
-        raise ValueError("all inputs must be on the same CUDA device")
-    if not all(t.is_contiguous() for t in (x, A_t, B, token_ranks)):
-        raise ValueError("x, A_t, B, and token_ranks must be contiguous")
-
-    num_tokens = x.shape[0]
-    total = sum(sizes)
-    if out is None:
-        if add:
-            raise ValueError("add=True needs an existing out to add into")
-        out = torch.empty((num_tokens, total), dtype=x.dtype, device=x.device)
-    elif (
-        tuple(out.shape) != (num_tokens, total)
-        or out.dtype != x.dtype
-        or out.device != x.device
-        or out.stride(1) != 1
-    ):
-        raise ValueError(f"out must be [{num_tokens}, {total}] {x.dtype} with unit column stride")
-    if num_tokens == 0:
-        return out
-
-    # Batch maximum rank. min and max come back in one transfer (one host sync).
-    if r_limit is None:
-        lo, r_limit = torch.stack(torch.aminmax(token_ranks)).tolist()
-        if lo < 0 or r_limit > r_max:
-            raise ValueError(f"token ranks must be in [0, {r_max}]")
-    elif not 0 <= r_limit <= r_max:
-        raise ValueError(f"r_limit must be in [0, {r_max}]")
-    r_pad = _r_pad(r_limit)
-    if r_pad > MAX_R_PAD:
-        raise ValueError(f"ranks above {MAX_R_PAD} are not supported")
-    if rank_skip or (not rank_sort and split_k != 0):
-        index = None
-        if rank_skip and rank_sort:
-            index = (order if order is not None else torch.argsort(token_ranks, stable=True)).to(torch.int32)
-        return _splitk(x, A_t, B, token_ranks, out, add, sizes, r_limit, r_pad, scale_table, split_k,
-                       rank_skip, r_limit if full_width or rank_probe == 2 else 0, rank_probe, index=index)
-
-    # ABLATION ONLY from here to the end of this function: the one-kernel path (split_k=0 or rank_sort
-    # without rank_skip), reached only from rf1_single and rf2_fused.
-    # Token blocks, column split, and grid.
-    block_m = _block_m(num_tokens, r_pad)
-    m_tiles = triton.cdiv(num_tokens, block_m)
-    widest = max(sizes)
-    n_tiles = triton.cdiv(widest, BLOCK_N)
-    n_split = min(n_tiles, max(1, _num_sms(x.device.index or 0) // (m_tiles * n_slices)))
-    cols_per_prog = triton.cdiv(n_tiles, n_split) * BLOCK_N
-    grid = (m_tiles, triton.cdiv(widest, cols_per_prog), n_slices)
-
-    offsets, widths = _slice_tables(sizes, x.device)
-    # When there is no scale, out stands in for the unused table pointer.
-    scales = out if scale_table is None else scale_table
-    shared = (
-        num_tokens, h_in, n_max, out.stride(0), r_limit, cols_per_prog, r_max * h_in, r_max * n_max,
-    )
-    meta = dict(
-        BM=block_m, BH=BLOCK_H, BN=BLOCK_N, R_PAD=r_pad, HAS_SCALE=scale_table is not None,
-        ADD_OUT=add, num_warps=4, num_stages=2,
-    )
-    if rank_sort:
-        if order is None:
-            order = torch.argsort(token_ranks, stable=True)
-        _rf2_fused_kernel[grid](
-            x, A_t, B, token_ranks, order, scales, out, offsets, widths, *shared,
-            ZERO_FILL=not add, **meta,
-        )
-    else:
-        _rf1_fused_kernel[grid](
-            x, A_t, B, token_ranks, scales, out, offsets, widths, *shared, **meta,
-        )
-    return out
-
-
-@register("rf1_fused", requires_cuda=True, prepare=prepare_r_limit)
-def rankfuse_fused(
-    x: torch.Tensor,
-    lora: MatryoshkaLoRA,
-    token_ranks: torch.Tensor,
-    r_limit: int | None = None,
-    out: torch.Tensor | None = None,
-    add: bool = False,
-) -> torch.Tensor:
-    """RF1: pad to the batch maximum rank, mask per token; split-K path (section 8).
-
-    r_limit: batch maximum rank. Leave it None in benchmarks so this pays the same single
-    host sync as B1; a serving engine that knows request ranks should pass it in, which
-    removes every host sync and makes the call CUDA-graph capturable.
-    """
-    check_layout(x, lora, token_ranks)
-    return rankfuse_lora(
-        x, lora.A_t, lora.B, token_ranks, out=out, add=add, r_limit=r_limit, scale_table=_scale_table(lora, x.device)
-    )
-
-
-# ABLATION ONLY: rf1_single and rf2_fused (the one-kernel path). Kept registered for the RF1/RF2 history
-# tables (results/ablations/h200_2026-10-25) and the correctness tests.
-@register("rf1_single", requires_cuda=True, prepare=prepare_r_limit)
-def rankfuse_single(
-    x: torch.Tensor,
-    lora: MatryoshkaLoRA,
-    token_ranks: torch.Tensor,
-    r_limit: int | None = None,
-) -> torch.Tensor:
-    """RF1 in one launch (sections 3-4): the fusion ablation for rf1_fused's split-K path."""
-    check_layout(x, lora, token_ranks)
-    return rankfuse_lora(
-        x, lora.A_t, lora.B, token_ranks, r_limit=r_limit, scale_table=_scale_table(lora, x.device),
-        split_k=0,
-    )
-
-
-@register("rf2_fused", requires_cuda=True, prepare=prepare_rank_order)
-def rankfuse_fused_ragged(
-    x: torch.Tensor,
-    lora: MatryoshkaLoRA,
-    token_ranks: torch.Tensor,
-    r_limit: int | None = None,
-    order: torch.Tensor | None = None,
-) -> torch.Tensor:
-    """RF2: sort tokens by rank; each token block runs only up to its own rank bucket.
-
-    order: a precomputed rank-sorted token order to reuse across layers (default: argsort).
-    """
-    check_layout(x, lora, token_ranks)
-    return rankfuse_lora(
-        x, lora.A_t, lora.B, token_ranks, r_limit=r_limit, scale_table=_scale_table(lora, x.device),
-        rank_sort=True, order=order,
-    )

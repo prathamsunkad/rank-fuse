@@ -10,10 +10,10 @@
 #   (with 1-4 requests the fractions are coarse: the CSV mean_rank column has the real mix)
 #   seed       0, 1, 2: different adapter weights, inputs and request order; report the median.
 # Graph timing (GPU time; batch max rank and rank order prepared outside the graph). b2_grouped
-# cannot be captured and is timed eagerly; b2_grouped_graphed replays its own graph.
+# cannot be captured and is timed eagerly.
 # 1080 workloads x 5 impls, up to 16384 tokens: rough guess, about 3 h on an A100 (sbatch -t 04:00:00).
 name: sys_prefill
-impls: [b1_padded, b2_grouped, b2_grouped_graphed, rf1_fused, rf2_segment]
+impls: [b1_padded, b2_grouped, rf1_fused, rf2_segment]
 timing: graph
 warmup: 10
 reps: 50

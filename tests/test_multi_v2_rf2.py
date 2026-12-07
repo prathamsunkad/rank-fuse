@@ -1,4 +1,4 @@
-"""RF2-MA on the shared split-K kernels (rankfuse_fused.py, MULTI mode).
+"""RF2-MA on the shared split-K kernels (splitk.py, MULTI mode).
 
     (i)  RANK_SKIP inside multi-adapter tiles: rf2_ma_splitk (sorted by adapter, rank), its
          full-width control rf2_ma_splitk_fw, rf2_ma_widths (groups of (adapter, width bucket),
@@ -15,7 +15,7 @@ import pytest
 import torch
 
 from rankfuse.debug import TOL
-from rankfuse.kernels import rankfuse_fused as rf
+from rankfuse.kernels import splitk as rf
 from rankfuse.multi import MULTI_REGISTRY, MultiWorkload, build_meta, load_all, make_batch, make_weights, tile_capacity
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")

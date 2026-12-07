@@ -134,7 +134,7 @@ def workloads(cfg: dict):
 def stage1_rf1(W, x, tr):
     """Stage 1's rf1_fused on adapter 0 (no page table): the reference for one adapter."""
     from rankfuse.interface import MatryoshkaLoRA
-    from rankfuse.kernels.rankfuse_fused import rankfuse_lora
+    from rankfuse.kernels.splitk import rankfuse_lora
 
     lora = MatryoshkaLoRA(W.A_dense[0, 0].contiguous(), W.B_dense[0, 0].contiguous())
     r_limit = int(tr.max())

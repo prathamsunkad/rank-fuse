@@ -4,12 +4,11 @@ No wasted FLOPs, but one pair of launches per distinct rank, smaller matmuls, an
 gathered and scattered once per group. Tests whether splitting the batch costs more than
 B1's padding wastes (Claim 2).
 
-Two variants:
-* b2_grouped         - eager PyTorch. The grouping (unique ranks + index lists) is computed on
-                       every call, including a host sync, the way naive serving code would.
-* b2_grouped_graphed - CUDA only. Grouping is computed once and the per-group launches are
-                       captured in a CUDA graph, so launch overhead is (mostly) removed.
-                       This is a fixed-layout optimistic ablation, not a dynamic-serving path.
+Without `groups`, the grouping (unique ranks + index lists) is computed on every call, with a host
+sync, the way naive serving code would. `prepare` builds the groups once per step instead, as a
+scheduler would; with them passed in the call has no host sync, so the benchmark harness captures
+it in a CUDA graph like every other implementation. That graph-timed run is what the 26 Oct
+sweeps called B2g (then a separate self-graphing baseline, b2_grouped_graphed, since removed).
 
 TODO: add `b2_prepared`, which accepts groups prepared by the batch scheduler and reuses them
 across all LoRA projections/layers while that batch layout is unchanged. Groups belong to a
@@ -20,7 +19,7 @@ each group's two matmuls with one fused kernel, but it would still launch once p
 
 import torch
 
-from rankfuse.interface import MatryoshkaLoRA, apply_scale, register
+from rankfuse.interface import MatryoshkaLoRA, register
 
 
 def _groups(token_ranks: torch.Tensor) -> list[tuple[int, torch.Tensor]]:
@@ -32,51 +31,39 @@ def _groups(token_ranks: torch.Tensor) -> list[tuple[int, torch.Tensor]]:
     return groups
 
 
-def _grouped_compute(x, lora, groups, out):
-    for r, idx in groups:
-        out[idx] = (x[idx] @ lora.A_t[:r].T) @ lora.B[:r]
-    return out
+def _prepare_groups(x: torch.Tensor, lora: MatryoshkaLoRA, token_ranks: torch.Tensor) -> dict:
+    return dict(groups=_groups(token_ranks))
 
 
-@register("b2_grouped", prepare=lambda x, lora, token_ranks: dict(groups=_groups(token_ranks)))
+@register("b2_grouped", prepare=_prepare_groups)
 def grouped(
-    x: torch.Tensor, lora: MatryoshkaLoRA, token_ranks: torch.Tensor,
+    x: torch.Tensor,
+    lora: MatryoshkaLoRA,
+    token_ranks: torch.Tensor,
     groups: list[tuple[int, torch.Tensor]] | None = None,
+    out: torch.Tensor | None = None,
+    add: bool = False,
 ) -> torch.Tensor:
-    """groups: the per-rank index lists, if the scheduler built them (no host sync, capturable)."""
-    out = torch.zeros(x.shape[0], lora.h_out, dtype=x.dtype, device=x.device)
-    _grouped_compute(x, lora, _groups(token_ranks) if groups is None else groups, out)
-    return apply_scale(out, lora, token_ranks)
+    """Per distinct rank r: gather its tokens, two matmuls at width r, scatter back.
 
-
-# Graphs are cached per (x, lora, token_ranks) storage. The benchmark harness reuses the same
-# tensors across repetitions, so the first call captures and later calls only replay.
-# A graph replays raw device addresses, so each entry also holds every tensor the graph reads:
-# the group index tensors (otherwise freed on return and overwritten before the next replay)
-# and the inputs (otherwise a new tensor could reuse a freed address and hit a stale graph).
-_GRAPH_CACHE: dict[tuple, tuple] = {}
-
-
-@register("b2_grouped_graphed", requires_cuda=True)
-def grouped_graphed(x: torch.Tensor, lora: MatryoshkaLoRA, token_ranks: torch.Tensor) -> torch.Tensor:
-    key = (x.data_ptr(), tuple(x.shape), lora.A_t.data_ptr(), lora.B.data_ptr(), token_ranks.data_ptr())
-    if key not in _GRAPH_CACHE:
+    groups: (rank, token indices) for every nonzero rank, from prepare; None regroups here (host
+    sync). out: write the delta there, or with add=True add it in; rank-0 rows get zeros (write)
+    or are left alone (add). The per-rank scale is applied per group as a plain number, so no
+    table is built inside the call (a CUDA-graph capture cannot copy host data)."""
+    if groups is None:
         groups = _groups(token_ranks)
+    if out is None:
+        if add:
+            raise ValueError("add=True needs an existing out to add into")
         out = torch.zeros(x.shape[0], lora.h_out, dtype=x.dtype, device=x.device)
-        # Warm up on a side stream before capture, as recommended for CUDA graphs.
-        s = torch.cuda.Stream()
-        s.wait_stream(torch.cuda.current_stream())
-        with torch.cuda.stream(s):
-            _grouped_compute(x, lora, groups, out)
-        torch.cuda.current_stream().wait_stream(s)
-        graph = torch.cuda.CUDAGraph()
-        with torch.cuda.graph(graph):
-            _grouped_compute(x, lora, groups, out)
-        _GRAPH_CACHE[key] = (graph, out, groups, x, lora, token_ranks)
-    graph, out = _GRAPH_CACHE[key][:2]
-    graph.replay()
-    return apply_scale(out, lora, token_ranks)
-
-
-def clear_graph_cache() -> None:
-    _GRAPH_CACHE.clear()
+    elif not add:
+        out.zero_()
+    for r, idx in groups:
+        y = (x.index_select(0, idx) @ lora.A_t[:r].T) @ lora.B[:r]
+        if lora.scale_per_rank is not None:  # ranks missing from the table scale to 0, as in apply_scale
+            y = y * lora.scale_per_rank.get(r, 0.0)
+        if add:
+            out.index_add_(0, idx, y)
+        else:
+            out.index_copy_(0, idx, y)
+    return out

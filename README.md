@@ -1,10 +1,21 @@
 # rank-fuse
 Triton-based kernel for efficient heterogeneous-rank MatryoshkaLoRA serving.
 
-The Matryoshka-LoRA serving plan and its status: **[docs/PLAN_MATLORA.md](docs/PLAN_MATLORA.md)**;
-how the kernels work, with measured results: **[docs/ALGORITHMS.md](docs/ALGORITHMS.md)**.
-Measured results: **[H200, 25 Oct](results/ablations/h200_2026-10-25/README.md)** (tables as Markdown and CSV,
-raw data, rebuild script) and **[A100, 26 Oct](results/ablations/a100_2026-10-26/ALL_ROWS.md)**.
+**Results start at [results/README.md](results/README.md).** The final single-adapter results are
+the [15 Nov A100 sweep](results/a100_2026-11-15/SUMMARY.md) (prefill and decode, r_max 64/128/256)
+and the [27 Nov mixed-batch sweep](results/a100_2026-11-27_mixed/SUMMARY.md) (chunked-prefill steps).
+How the kernels work: **[docs/ALGORITHMS.md](docs/ALGORITHMS.md)** (written 25 Oct; its RF2 sections
+predate `rf2_ranges`); the serving plan: **[docs/PLAN_MATLORA.md](docs/PLAN_MATLORA.md)**.
+
+### Headline (A100 80GB, one 4096 x 4096 layer, fp16, CUDA-graph GPU time)
+
+* **`rf2_ranges` vs B1:** faster on 193 of 198 prefill/decode workloads (1.85x geomean) and 150 of
+  176 mixed steps (1.64x). Every loss is at r_max 256 with most tokens at full rank.
+* **RF1 vs B1** (fusion and tuning, no rank skipping): 1.5-1.8x at r_max 64 and 128, about even at
+  256 (0.88-1.01x).
+* **`rf2_ranges` vs RF1** (rank skipping alone): 1.09-1.26x at r_max 64 and 128, 1.75-1.91x at 256.
+* All of this assumes the scheduler hands over a rank-sorted batch; plan and sort cost is measured
+  separately and not in these times.
 
 ## Project framing
 
@@ -22,20 +33,18 @@ RankFuse makes two separate claims, and each has its own comparison:
 
 | Implementation | What it is |
 |---|---|
-| **B3** | vLLM's kernels, with each rank as a separate padded adapter |
-| **B1** | PyTorch with one shared copy, padded to the largest rank and masked; our construction, and the simplest mixed-rank design |
-| **B2** | PyTorch grouped by rank: the paper's slicing extended to mixed batches |
-| **RF1** (`rf1_fused`) | One shared copy in Triton, with every token block at the batch's rank width |
-| **RF2** (`rf2_segment`) | RF1 plus rank skipping: each token block runs at the smallest rank bucket covering its own maximum rank |
-| **RF2, sorted index** (`rf2_index`) | The same per-block widths, reading tokens through a rank-sorted index list instead of needing them physically sorted |
+| **B3** (`b3_vllm`) | vLLM's kernels, with each rank as a separate padded adapter (7 copies per Matryoshka adapter) |
+| **B1** (`b1_padded`) | PyTorch with one shared copy, padded to the batch's largest rank and masked; the main baseline |
+| **B2** (`b2_grouped`) | PyTorch grouped by rank (the paper's slicing extended to mixed batches); loses to B1 even with grouping done ahead of time, so it is not in the final tables |
+| **RF1** (`rf1_fused`) | B1's pad-and-mask math as two Triton kernels: a split-K shrink, then mask + scale + expand + add |
+| **RF2** (`rf2_ranges`, main) | On a rank-sorted batch, RF1 once per rank bucket over that bucket's rows, at that bucket's width, on concurrent streams |
+| `rf2_segment`, `rf2_index`, `rf2_bucketed` | Secondary RF2 variants: per-block width chosen inside the kernel (over the batch order, or through a rank-sorted index list), or per-bucket launches through index lists |
 
-Split-K splits the long `h_in` sum across concurrent programs. It is a general Triton optimization
-in every RF1 and RF2 variant, and it does not skip ranks.
-
-RF1 is not a clean measure of fusion: one-kernel fusion alone lost to B1 at decode, so `rf1_fused`
-also has split-K and other Triton optimizations. `rf1_single` is the one-kernel version. RF1 and RF2
-use general optimizations; beyond one shared copy and reading a prefix of its rows, we have not found
-another kernel advantage specific to the Matryoshka structure.
+Every RF1 and RF2 variant runs the same two kernels (`rankfuse/kernels/splitk.py`); they differ only
+in which tokens a block reads and how wide it runs. Split-K (splitting the long `h_in` sum across
+concurrent programs) is a general Triton optimization in all of them and does not skip ranks.
+Beyond one shared copy and reading a prefix of its rows, we have not found another kernel
+advantage specific to the Matryoshka structure.
 
 ### Comparisons
 
@@ -43,7 +52,7 @@ another kernel advantage specific to the Matryoshka structure.
 |---|---|
 | **B3 vs B1** | What using the Matryoshka structure gains over vLLM's approach |
 | **RF2 vs RF1** | What rank skipping gains: the main low-rank result |
-| **RF1 vs B1** | Whether RF2 is measured against a competitive kernel, not whether rank skipping helps; RF1 can lose here (0.80× of B1's speed on the A100 at r_max 128) |
+| **RF1 vs B1** | Whether RF2 is measured against a competitive kernel, not whether rank skipping helps; at r_max 256 RF1 is only about B1's speed (0.88–1.01×) |
 | **RF2 vs B1** | Whether the result beats the simple approach; report it next to RF2 vs RF1 |
 
 Quote the vLLM result with its limits: B3 is vLLM's kernels run on their own, not a vLLM server, and
@@ -51,14 +60,17 @@ RF1's gain over them on one layer (1.9–2.8×) falls to 1.1–1.3× on a whole 
 
 ### Assumptions and future work
 
-* **Rank-sorted batches:** we test two scheduler assumptions and leave their overhead, and any vLLM
-  changes they need, to future work; neither has been checked against vLLM. Physically sorted
-  tokens use `rf2_segment`, which reads whatever order it receives; a sorted index list, the weaker
-  assumption and closer to vLLM's existing per-step sort, uses `rf2_index`. Output is correct in any
-  order, but unsorted input without a list skips less.
-* **Multi-adapter serving:** B1 is easiest to explain here, and the slot savings (one per adapter
-  instead of seven) do not depend on kernel speed. Still to write: a detailed comparison of memory
-  use and locality against vLLM. Whether locality gives RF2 a larger lead is an untested hypothesis.
+* **Rank-sorted batches:** `rf2_ranges` needs the scheduler to hand over requests physically sorted
+  by rank; on an unsorted batch it falls back to RF1 (correct, nothing skipped). `rf2_index` needs
+  only a sorted index list, the weaker assumption, and skips less. Neither has been checked against
+  vLLM, and the plan/sort cost (138–218 µs per step, measured separately) is not in the kernel times.
+* **CUDA graphs:** per-bucket launches change with the bucket counts, so a server needs one graph
+  per bucket layout, or padding.
+* **Tuning:** launch settings are tuned per (rank width, token range) on one A100 80GB PCIe
+  (`rankfuse/kernels/tuned_a100.py`); other GPUs use default rules. Runs of 128 tokens or fewer have
+  no tuned entry.
+* **Multi-adapter serving** is a separate part of the project (`rankfuse/kernels/rankfuse_ma.py`,
+  `rankfuse/baselines/multi.py`, results in `results/h200_2026-11-1*_multi_adapter/`).
 
 ### Sweep plan
 
@@ -71,7 +83,7 @@ Report every case, including those where RF2 loses, against the ideal bound.
 |---|---|---|
 | **Best** | Large batches of 25–99% low ranks with the rest at r_max, down to a single request at r_max (`low_frac_100`) forcing RF1 to full width | `rf2_ideal.yaml` |
 | **Average** | Sampled rank mixes, simulated serving steps, and the four chunked-prefill step types in `rf2_mixed.yaml` (decode only, one prompt filling the budget, short prompts not filling it, many partial prefills); weight results by how often each step type occurs. These mixes are assumptions, not a real trace | `rf2_realistic.yaml`, `rf2_realistic_decode.yaml`, `rf2_shapes.yaml`, `rf2_mixed.yaml` |
-| **Worst** | All tokens at one rank (RF1 is already narrow), and small decode batches where launch cost dominates | `all_min` and `all_max` in `rf2_ideal.yaml`, `parity.yaml`; `num_requests` in `rf2_realistic_decode.yaml` |
+| **Worst** | Most tokens at full rank (`low_frac_25`/`50`, prompts at `all_max`), and small decode batches where launch cost dominates. Single-rank batches (`all_min`, `all_max`) are run as overhead checks but not reported, since they have nothing to skip | `rf2_ideal.yaml`, `rf2_mixed.yaml`, `parity.yaml`; `num_requests` in `rf2_realistic_decode.yaml` |
 
 Change one variable at a time to isolate its effect:
 
@@ -95,18 +107,22 @@ Run `parity.yaml` and `parity_add.yaml` before any other RF2 sweep.
 rankfuse/
   interface.py        shared contract: MatryoshkaLoRA, Batch, @register, REGISTRY
   reference.py        B0 reference (correctness oracle)
-  baselines/          B1 padded+mask (+ graphed), B2 grouped (+ graphed), B3 vLLM's kernels
-                      (vllm_ops.py); B4 stub with a plan
-  kernels/            Triton kernels. rankfuse_fused.py: the shared split-K base, RF1 (rf1_fused) and
-                      the vLLM launcher; final RF2 in rankfuse_rf2_{index,ranges}.py; multi-adapter
-                      RF1-MA / RF2-MA in rankfuse_multi.py; tuned_a100.py: per-width launch settings
-                      for one A100. kernels/ablations/: superseded variants (rf2_segment,
-                      rf2_bucketed, rf2_splitk, the first multi-adapter rankfuse_ma.py) and the
-                      first one-kernel designs (rankfuse_mask.py, rankfuse_ragged.py)
+  baselines/          B1 padded+mask (padded.py), B3 vLLM's kernels (vllm_ops.py), B4 S-LoRA's CUDA
+                      kernel (slora_bgmv.py, slora_ext/), and their multi-adapter versions
+                      (*_multi.py); baselines/ablations/: B2 grouped and the first multi-adapter baselines
+  kernels/            Triton kernels. splitk.py: the split-K engine (both kernels, check_call, launch,
+                      launch settings, the multi-adapter MULTI mode and the vLLM RF1Launcher);
+                      rankfuse_rf1.py: RF1 (rf1_fused); rankfuse_rf2_ranges.py: the main RF2;
+                      rankfuse_rf2_index.py: the graph-safe RF2 vLLM uses; rankfuse_multi.py:
+                      multi-adapter RF1-MA / RF2-MA; tuned_a100.py: per-width launch settings for one
+                      A100. kernels/ablations/: comparison variants (rf2_segment, rf2_bucketed) and
+                      the first multi-adapter kernels (rankfuse_ma.py)
+  multi.py            multi-adapter metadata (build_meta, MultiMeta) and paged weights (PagedWeights)
+  paging/             prefix paging: page pool, page managers, policy simulator
+  integration/        the vLLM 0.32 plugin: single adapter, rank skipping, multi-adapter + paging
 
 Every folder that has non-final code or results has an ablations/ subfolder with a README saying
-what is in it and what replaced it (rankfuse/kernels, rankfuse/baselines, bench, bench/configs,
-analysis, tests, scripts/ice, scripts/phoenix, results).
+what is in it and what replaced it.
   workloads.py        seeded shapes and rank distributions
   roofline.py         analytic bytes/FLOPs/lower-bound per strategy
 tests/                correctness vs B0 for every registered impl; kernel serving features; roofline

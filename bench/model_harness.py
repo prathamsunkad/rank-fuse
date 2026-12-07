@@ -10,14 +10,13 @@ LoRALinear: out = base(x), then the Matryoshka LoRA delta is added into out by o
              the groups are built once per forward for all layers
     b3       vLLM's _lora_shrink / _lora_expand, the rank tiers registered as padded adapters
              (rankfuse/baselines/vllm_ops.py); metadata built once per forward for all layers
-    rf1      rf1_fused's split-K path (rankfuse_lora, add=True)
-    rf2sk    sorted split-K RF2 (rankfuse_rf2_splitk.py); the stable rank order is built once per forward
+    rf1      rf1_fused (rankfuse_rf1.rf1, add=True)
     rf2seg   segment RF2 (rankfuse_rf2_segment.py), add=True
     rf2bkt   bucketed RF2 (rankfuse_rf2_bucketed.py, per-bucket kernels on concurrent streams)
     rf2auto  per batch, rf2bkt where use_rf2 picks it (only with ctx.graphed), else rf1
 
 USAGE: the kept result (results/h200_2026-11-03_vllm, via model_forward.py) runs only none / b1 / b3 / rf1.
-b2, rf2sk, rf2seg, rf2bkt and rf2auto are ABLATION ONLY (results/ablations/h200_2026-10-25, tables 10-11)
+b2, rf2seg, rf2bkt and rf2auto are ABLATION ONLY (results/ablations/h200_2026-10-25, tables 10-11)
 and use kernels from rankfuse/kernels/ablations/.
 
 Each request carries one rank; a forward call sets the per-token ranks once (Ctx.set_batch) and
@@ -42,15 +41,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import rankfuse  # noqa: E402,F401  (registers implementations)
 from rankfuse.baselines import padded, vllm_ops  # noqa: E402
 from rankfuse.interface import MatryoshkaLoRA  # noqa: E402
-from rankfuse.kernels import rankfuse_fused as rf  # noqa: E402
+from rankfuse.kernels import rankfuse_rf1 as rf1  # noqa: E402
 from rankfuse.kernels.ablations import rankfuse_rf2_bucketed as bkt  # noqa: E402
 from rankfuse.kernels.ablations import rankfuse_rf2_segment as seg  # noqa: E402
-from rankfuse.kernels.ablations import rankfuse_rf2_splitk as sk  # noqa: E402
 
 MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 ADAPTER = os.path.join(os.environ.get("RF_ADAPTERS", "."), "qwen2.5-0.5b", "matryoshka-0", "adapter_model.safetensors")
 TIERS = [1, 2, 4, 8, 16, 32, 64]
-BACKENDS = ["none", "torch", "b1", "b2", "b3", "rf1", "rf2sk", "rf2seg", "rf2bkt", "rf2auto"]
+BACKENDS = ["none", "torch", "b1", "b2", "b3", "rf1", "rf2seg", "rf2bkt", "rf2auto"]
 PROJ = {"self_attn": ["q_proj", "k_proj", "v_proj", "o_proj"], "mlp": ["gate_proj", "up_proj", "down_proj"]}
 
 
@@ -108,9 +106,7 @@ class LoRALinear(nn.Module):
             elif c.backend == "b3":
                 vllm_ops.apply(x2, self.b3, c.b3_step, y, add=True)
             elif c.backend == "rf1" or (c.backend == "rf2auto" and not c.auto_rf2):
-                rf.rankfuse_lora(x2, self.A_t, self.B, c.ranks, out=y, add=True, r_limit=c.r)
-            elif c.backend == "rf2sk":
-                sk.rf2_splitk(x2, self.A_t, self.B, c.ranks, c.r, order=c.order, out=y, add=True)
+                rf1.rf1(x2, self.A_t, self.B, c.ranks, out=y, add=True, r_limit=c.r)
             elif c.backend == "rf2seg":
                 seg.rf2_segment(x2, self.A_t, self.B, c.ranks, c.r, out=y, add=True)
             elif c.backend in ("rf2bkt", "rf2auto"):

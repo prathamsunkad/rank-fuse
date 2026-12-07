@@ -6,11 +6,11 @@
 # Same as his: 4096 x 4096, fp16, r_max 64 with the default 7 tiers (1, 2, ..., 64), uniform /
 # skew_low / skew_high mixes, decode token counts of tables 01 and 07, the prefill batch shapes of
 # table 07, graph timing as 7 runs of 50 replays. Differences: every mix on every batch (his
-# skew_high skipped >= 512 decode tokens), seeds 0-2 (he ran one), B2 / B2g added, no B3 (needs
+# skew_high skipped >= 512 decode tokens), seeds 0-2 (he ran one), B2 added, no B3 (needs
 # vLLM). Ranks are sampled, so batch maximum ranks will not match his rows one for one; the
 # controlled-mix sweeps are sys_decode.yaml / sys_prefill.yaml.
 name: h200_replica
-impls: [b1_padded, b2_grouped, b2_grouped_graphed, rf1_single, rf1_fused, rf2_fused, rf2_segment]
+impls: [b1_padded, b2_grouped, rf1_fused, rf2_segment]
 timing: graph
 warmup: 10
 reps: 7

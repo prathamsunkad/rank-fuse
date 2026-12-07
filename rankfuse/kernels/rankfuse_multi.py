@@ -23,8 +23,8 @@ NOT USED in any kept result: rf1_ma_tunedcfg, rf2_ma_splitk_tunedcfg, rf2_ma_buc
 Each section and registry entry below is marked the same way.
 
 rf1_ma, rf2_ma_splitk(_fw), rf2_ma_widths, rf2_ma_segment and rf2_ma_bucketed(_seq) run on the
-shared split-K kernels themselves (rankfuse_fused.py, MULTI mode, section 9; multi_lora_splitk and
-multi_lora_bucketed_splitk below). The *_legacy implementations use this module's own kernel pair, rf1_fused's split-K design (rankfuse_fused.py, section 8) run over a tile table
+shared split-K kernels themselves (splitk.py, MULTI mode, section 7; multi_lora_splitk and
+multi_lora_bucketed_splitk below). The *_legacy implementations use this module's own kernel pair, rf1_fused's split-K design (splitk.py, section 2) run over a tile table
 instead of fixed token blocks:
 
     shrink  grid (capacity, S_k, n_slices): program (i, k, s) takes tile i = (adapter, first
@@ -86,7 +86,7 @@ import torch
 import triton
 import triton.language as tl
 
-from rankfuse.kernels import rankfuse_fused as rf
+from rankfuse.kernels import splitk as rf
 from rankfuse.multi import (
     PAGE,
     MultiMeta,
@@ -104,7 +104,7 @@ assert PAGE == 16  # the kernels compute pages as k // 16
 # =====================================================================================================
 # COMPARISON (legacy), from here to multi_lora: this module's own kernel pair (_ma_*), used only by the
 # *_legacy registry entries. It is the pre-port RF1-MA that results/a100_2026-11-23_multi_v1 measured.
-# The final multi-adapter path is multi_lora_splitk (rankfuse_fused.py, MULTI mode) further down.
+# The final multi-adapter path is multi_lora_splitk (splitk.py, MULTI mode) further down.
 # =====================================================================================================
 
 
@@ -424,19 +424,19 @@ def multi_lora(x: torch.Tensor, W: PagedWeights, token_ranks: torch.Tensor, meta
 
 
 # ------------------------------------------------------------------------------------------------
-# RF1-MA on the shared split-K kernels (rankfuse_fused.py, MULTI mode, section 9)
+# RF1-MA on the shared split-K kernels (splitk.py, MULTI mode, section 7)
 # FINAL from here to multi_lora_splitk (inclusive): what vLLM's multi-adapter op runs.
 # ------------------------------------------------------------------------------------------------
 
-# Launch settings of the multi mode. Default: the legacy kernels' settings (rankfuse_fused's default rules,
-# no tuned table). rankfuse_fused.TUNED (tuned_a100.py, on the A100 80GB PCIe) was tuned on single-adapter
+# Launch settings of the multi mode. Default: the legacy kernels' settings (splitk's default rules,
+# no tuned table). splitk.TUNED (tuned_a100.py, on the A100 80GB PCIe) was tuned on single-adapter
 # token blocks, so it is only used by the *_tunedcfg variants, or for every variant with
 # RANKFUSE_MULTI_TUNED=1, until A100 timings show where it helps multi tiles.
 MULTI_TUNED = os.environ.get("RANKFUSE_MULTI_TUNED", "0") == "1"
 
 
 def multi_config(width: int, T: int, dev: int, bm: int, bn: int | None = None, tuned: bool | None = None) -> dict:
-    """Launch settings for multi tiles of bm tokens at `width` rank rows (keys as rankfuse_fused._config). The
+    """Launch settings for multi tiles of bm tokens at `width` rank rows (keys as splitk._config). The
     token block is always bm (the tile table holds at most bm tokens per tile)."""
     if MULTI_TUNED if tuned is None else tuned:
         cfg = dict(rf._config(width, T, dev, bm=bm, bn=bn))
@@ -446,7 +446,7 @@ def multi_config(width: int, T: int, dev: int, bm: int, bn: int | None = None, t
                 tiled=T > rf.EXPAND_TILED_MIN_TOKENS)
 
 
-# Apply the many-adapter split-K rule above (MULTI_SPLITK_*) on top of rankfuse_fused._split_count.
+# Apply the many-adapter split-K rule above (MULTI_SPLITK_*) on top of splitk._split_count.
 # Fitted on the H200 for the legacy kernels; kept until the A100 sweep shows where it helps.
 MULTI_SPLIT_RULE = True
 
@@ -472,7 +472,7 @@ def multi_lora_splitk(x: torch.Tensor, W: PagedWeights, token_ranks: torch.Tenso
                       out: torch.Tensor | None = None, add: bool = False, rank_skip: bool = False,
                       full_width: bool = False, full_rows: bool = False, split_k: int | None = None,
                       table_width: bool = False, tuned: bool | None = None) -> torch.Tensor:
-    """out (+)= the multi-adapter delta over meta's tile table, on rankfuse_fused.splitk_pass (MULTI).
+    """out (+)= the multi-adapter delta over meta's tile table, on splitk.splitk_pass (MULTI).
 
     Launch settings: multi_config at meta.r_pad (the legacy settings; with tuned=True, or
     RANKFUSE_MULTI_TUNED=1, _config's tuned settings); the token block is meta.bm, since the tile table
@@ -707,7 +707,7 @@ def _meta_impl(mode: str, doc: str):
 # NOT USED in any kept result: rf1_ma_tunedcfg.
 @register_multi("rf1_ma_tunedcfg", prepare=_meta_prepare("group"))
 def rf1_ma_tunedcfg(x, W, token_adapter, token_ranks, meta: MultiMeta | None = None, out=None, add=False):
-    """rf1_ma with rankfuse_fused._config's settings (the tuned table where it applies)."""
+    """rf1_ma with splitk._config's settings (the tuned table where it applies)."""
     if meta is None:
         meta = _meta_prepare("group")(x, W, token_adapter, token_ranks)["meta"]
     return multi_lora_splitk(x, W, token_ranks, meta, out=out, add=add, tuned=True)
@@ -726,7 +726,7 @@ def rf1_ma_table(x, W, token_adapter, token_ranks, meta: MultiMeta | None = None
 # FINAL (vLLM default; mixed results): rf1_ma.
 @register_multi("rf1_ma", prepare=_meta_prepare("group"))
 def rf1_ma(x, W, token_adapter, token_ranks, meta: MultiMeta | None = None, out=None, add=False):
-    """RF1-MA on the shared split-K kernels (rankfuse_fused.splitk_pass, MULTI): tiles inside adapter
+    """RF1-MA on the shared split-K kernels (splitk.splitk_pass, MULTI): tiles inside adapter
     groups, every tile at its group's rank limit (masked loads), launch settings from _config."""
     if meta is None:  # one host round trip; a serving engine builds meta once per step
         meta = _meta_prepare("group")(x, W, token_adapter, token_ranks)["meta"]
@@ -767,7 +767,7 @@ _fn, _prep = _skip_impl("rank_sorted", False, "rf2_ma_splitk with each tile's wi
 register_multi("rf2_ma_splitk_table", prepare=_prep)(_fn)
 
 # NOT USED in any kept result: rf2_ma_splitk_tunedcfg.
-_fn, _prep = _skip_impl("rank_sorted", False, "rf2_ma_splitk with rankfuse_fused._config's settings (tuned table).",
+_fn, _prep = _skip_impl("rank_sorted", False, "rf2_ma_splitk with splitk._config's settings (tuned table).",
                         tuned=True)
 register_multi("rf2_ma_splitk_tunedcfg", prepare=_prep)(_fn)
 
@@ -822,7 +822,7 @@ def rf2_ma_bucketed_table(x, W, token_adapter, token_ranks, plan: BucketPlan | N
 
 @register_multi("rf2_ma_bucketed_tunedcfg", prepare=_bucketed_prepare)
 def rf2_ma_bucketed_tunedcfg(x, W, token_adapter, token_ranks, plan: BucketPlan | None = None, out=None, add=False):
-    """rf2_ma_bucketed with rankfuse_fused._config's settings per width (tuned table)."""
+    """rf2_ma_bucketed with splitk._config's settings per width (tuned table)."""
     if plan is None:
         plan = _bucketed_prepare(x, W, token_adapter, token_ranks)["plan"]
     return multi_lora_bucketed_splitk(x, W, token_ranks, plan, out=out, add=add, tuned=True)

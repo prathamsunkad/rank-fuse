@@ -61,7 +61,7 @@ def enabled() -> bool:
 def _source_hash() -> str:
     """Hash of the RankFuse code that ends up inside vLLM's compiled graph."""
     root = Path(__file__).resolve().parents[1]
-    files = sorted((root / "integration").glob("*.py")) + [root / "kernels" / "rankfuse_fused.py"]
+    files = sorted((root / "integration").glob("*.py")) + [root / "kernels" / "splitk.py"]
     h = hashlib.sha256()
     for f in files:
         h.update(f.name.encode() + f.read_bytes())

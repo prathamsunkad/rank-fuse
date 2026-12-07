@@ -296,7 +296,7 @@ def main() -> None:
             out += ["### Two scheduler assumptions: speedup of RF2 (above 1x is faster)", "", table, ""]
         table = ordering_table(mixed, gpu, floor)
         if table:
-            out += ["### Does ordering requests help? rf2_segment, sorted vs random (bench/ablations/sort_cost.py has the sort's cost)", "", table, ""]
+            out += ["### Does ordering requests help? rf2_segment, sorted vs random (the sort's cost was measured by bench/sort_cost.py, since removed)", "", table, ""]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text("\n".join(out))
     print(f"{len(runs)} workload-seed runs -> {a.out}")

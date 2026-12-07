@@ -4,8 +4,9 @@ On a batch whose requests are physically sorted by rank, every rank bucket (16/3
 rank 0 = no adapter) is one contiguous run of rows. A RangePlan, built on the host once per step,
 finds those runs: (bucket, start, end). Each layer then runs rf1_fused's split-K pass on the row
 views x[start:end], out[start:end] at exactly that bucket's width, with that width's launch
-settings (rankfuse_fused._config). Views only move the pointers, so this needs no kernel changes,
-no index list and no run-time width branch: each bucket is a plain RF1 call on its own rows. The
+settings (splitk._config). Views only move the pointers, so this needs no kernel changes,
+no index list and no run-time width branch: each bucket is splitk.launch (generic RF1) on its own
+rows. The
 runs go on concurrent CUDA streams, heaviest first (the fork/join of rf2_bucketed, capturable in a
 graph); `rf2_ranges_seq` runs them one after another to measure what the streams add.
 
@@ -14,10 +15,9 @@ rows at the batch's width, which is exactly rf1_fused: correct in any order, but
 """
 
 import torch
-import triton
 
 from rankfuse.interface import MatryoshkaLoRA, register
-from rankfuse.kernels import rankfuse_fused as rf
+from rankfuse.kernels import splitk as rf
 from rankfuse.kernels._common import check_layout
 
 _STREAMS: dict[tuple, torch.cuda.Stream] = {}
@@ -54,7 +54,7 @@ class RangePlan:
         if len(set(run_buckets)) != len(run_buckets):  # not sorted by bucket: plain RF1
             self.sorted = False
             if self.r_limit:
-                self.runs = [(max(16, triton.next_power_of_2(self.r_limit)), 0, self.T, self.r_limit)]
+                self.runs = [(rf.bucket_width(self.r_limit), 0, self.T, self.r_limit)]
             return
         for R, s, e in zip(run_buckets, starts, ends):
             if R == 0:
@@ -67,22 +67,16 @@ class RangePlan:
 def rf2_ranges(x, A_t, B, token_ranks, plan: RangePlan, out=None, add=False, scale_table=None, concurrent=True,
                slice_sizes=None):
     """Per-bucket RF2 for one adapter or several output slices: out (+)= delta, following a RangePlan."""
-    if A_t.dim() == 2:
-        A_t, B = A_t.unsqueeze(0), B.unsqueeze(0)
-    T = x.shape[0]
-    n_max = B.shape[2]
-    sizes = tuple(int(s) for s in slice_sizes) if slice_sizes is not None else (n_max,) * A_t.shape[0]
-    if out is None:
-        if add:
-            raise ValueError("add=True needs an existing out to add into")
-        out = torch.empty((T, sum(sizes)), dtype=x.dtype, device=x.device)
+    c = rf.check_call(x, A_t, B, token_ranks, out=out, add=add, slice_sizes=slice_sizes, r_limit=plan.r_limit)
+    A_t, B, sizes, out = c.A_t, c.B, c.sizes, c.out
+    if c.empty:
+        return out
     if not add:
         for s, e in plan.zero_runs:
             out[s:e].zero_()
 
-    def launch(R, s, e, run_max):
-        rf._splitk(x[s:e], A_t, B, token_ranks[s:e], out[s:e], add, sizes, run_max, R, scale_table, None,
-                   False, 0, 0)
+    def run_bucket(R, s, e, run_max):
+        rf.launch(x[s:e], A_t, B, token_ranks[s:e], out[s:e], add, sizes, run_max, R, scale_table)
 
     if concurrent and len(plan.runs) > 1:
         main = torch.cuda.current_stream()
@@ -91,13 +85,13 @@ def rf2_ranges(x, A_t, B, token_ranks, plan: RangePlan, out=None, add=False, sca
             st = _stream(x.device, run[0])
             st.wait_stream(main)
             with torch.cuda.stream(st):
-                launch(*run)
+                run_bucket(*run)
             streams.append(st)
         for st in streams:
             main.wait_stream(st)
     else:
         for run in plan.runs:
-            launch(*run)
+            run_bucket(*run)
     return out
 
 

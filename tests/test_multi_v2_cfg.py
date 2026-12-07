@@ -1,6 +1,6 @@
 """Launch settings of the multi mode: the legacy settings by default, the tuned table only in *_tunedcfg.
 
-rankfuse_fused.TUNED (tuned_a100.py) was tuned on single-adapter token blocks. With a tuned table in
+splitk.TUNED (tuned_a100.py) was tuned on single-adapter token blocks. With a tuned table in
 force on this GPU (the A100 table, patched to this GPU's name), the default multi variants must still
 launch with the legacy settings (bitwise equal to the legacy kernels), and the *_tunedcfg variants,
 which use it, must still give the reference result.
@@ -12,7 +12,7 @@ import pytest
 import torch
 
 from rankfuse.debug import TOL
-from rankfuse.kernels import rankfuse_fused as rf
+from rankfuse.kernels import splitk as rf
 from rankfuse.kernels import tuned_a100
 from rankfuse.multi import MULTI_REGISTRY, MultiWorkload, load_all, make_batch, make_weights
 

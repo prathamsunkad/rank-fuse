@@ -6,7 +6,7 @@ This module implements two kernels:
     via a fixed-address page table.
 
 Both kernels follow the two-pass split-K shrink + expand architecture of
-`rankfuse_fused.py`, using Tensor Cores via `tl.dot`, per-token rank masking,
+`splitk.py`, using Tensor Cores via `tl.dot`, per-token rank masking,
 preallocated scale tables, and a graph-safe tile table that bounds empty
 groups and assigns each token tile (BM >= 16) to exactly one adapter group.
 """

@@ -12,7 +12,7 @@ import pytest
 import torch
 
 from rankfuse.debug import TOL
-from rankfuse.kernels import rankfuse_fused as rf
+from rankfuse.kernels import splitk as rf
 from rankfuse.multi import MULTI_REGISTRY, MultiWorkload, build_meta, load_all, make_batch, make_weights, tile_capacity
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")

@@ -139,7 +139,7 @@ for ranks 1–64 instead of 448). It duplicates less than vLLM, but still more t
 
 ---
 
-## 5. RF1, first version: one fused kernel (`rf1_single`)
+## 5. RF1, first version: one fused kernel (`rf1_single`, since removed)
 
 The first RankFuse kernel fused the whole B1 chain into **one launch**: shrink, mask, scale and
 expand, with `v` kept in registers.
@@ -319,7 +319,7 @@ and 256 rows. A token block whose highest rank is 8 runs at bucket 16; one whose
 40 runs at bucket 64. Each bucket is a separately compiled version of the tile code; a runtime
 branch picks one.
 
-### 7.2 First version: sort the tokens (`rf2_fused`)
+### 7.2 First version: sort the tokens (`rf2_fused`, since removed)
 
 ```
 order = argsort(token ranks)              # tokens of similar rank become neighbours
@@ -454,7 +454,7 @@ Each token also reads x and reads and writes y: 3 × 4096 × 2 B ≈ 24 KiB, wha
   strategies converge. The model puts the ideal fused kernel within about 1% of B1.
 * At decode sizes the memory-bound lower bound is about 0.3 µs, roughly 10× less than one kernel
   launch, so the number of launches can decide results more than bytes or FLOPs do. B2 vs B2g
-  measures this directly.
+  measured this directly in the 26 Oct sweeps (B2g has since been removed).
 
 The modeling assumptions are at the top of `rankfuse/roofline.py`. The vLLM row assumes its kernel
 reads the zero-padded rows.
@@ -537,14 +537,14 @@ comparable to S-LoRA's adapter-scaling results.
 
 | What | File |
 |---|---|
-| RF1 split-K (`rf1_fused`), RF1 single kernel (`rf1_single`), RF2 sorted single kernel (`rf2_fused`) | `rankfuse/kernels/rankfuse_fused.py` |
+| Split-K engine (both kernels, `check_call`, `launch`, `splitk_pass`) | `rankfuse/kernels/splitk.py` |
+| RF1 split-K (`rf1_fused`) | `rankfuse/kernels/rankfuse_rf1.py` |
 | Segment RF2 (`rf2_segment`, `rf2_segment_fw`, `rf2_probe_read`, `rf2_probe_branch`) | `rankfuse/kernels/ablations/rankfuse_rf2_segment.py` |
 | Sorted-index RF2 (`rf2_index`, `rf2_index_fw`) | `rankfuse/kernels/rankfuse_rf2_index.py` |
 | Bucketed RF2 (`rf2_bucketed`, `rf2_bucketed_tuned`, `rf2_bucketed_seq`, `use_rf2`) | `rankfuse/kernels/ablations/rankfuse_rf2_bucketed.py` |
 | Per-bucket row-range RF2 (`rf2_ranges`, `rf2_ranges_seq`) | `rankfuse/kernels/rankfuse_rf2_ranges.py` |
-| Per-width launch settings (`_config`) and the A100 table | `rankfuse/kernels/rankfuse_fused.py`, `rankfuse/kernels/tuned_a100.py`, `bench/tune_blocks.py` |
-| First RF1 and RF2 kernels (`rf1_masked`, `rf2_ragged`), kept as ablations | `rankfuse/kernels/ablations/rankfuse_mask.py`, `rankfuse/kernels/ablations/rankfuse_ragged.py` |
-| B0 reference, B1 padded (+ graphed) | `rankfuse/reference.py`, `rankfuse/baselines/padded.py` |
+| Per-width launch settings (`_config`) and the A100 table | `rankfuse/kernels/splitk.py`, `rankfuse/kernels/tuned_a100.py`, `bench/tune_blocks.py` |
+| B0 reference, B1 padded | `rankfuse/reference.py`, `rankfuse/baselines/padded.py` |
 | B3 (vLLM kernels, padded rank copies, `b3_vllm`) | `rankfuse/baselines/vllm_ops.py` |
 | One-layer sweep (eager or CUDA-graph timing) | `bench/run_sweep.py` |
 | Whole-model harness and timing | `bench/model_harness.py`, `bench/model_forward.py` |

@@ -19,7 +19,7 @@ import numpy as np
 import torch
 
 from rankfuse.integration.rank_skip import RankSkipLauncher, fill_order
-from rankfuse.kernels.rankfuse_fused import RF1Launcher
+from rankfuse.kernels.splitk import RF1Launcher
 
 MODELS = {
     "q7": dict(hidden=3584, inter=18944, q=3584, kv=512),

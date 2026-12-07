@@ -87,12 +87,6 @@ def test_full_rank_equals_plain_lora():
 
 
 def _check_workload(impl: str, w: Workload, device: str):
-    # b2_grouped_graphed caches graphs by tensor address; a new tensor can reuse a freed
-    # address, so start each case with an empty cache.
-    if HAS_CUDA:
-        from rankfuse.baselines.ablations.grouped import clear_graph_cache
-
-        clear_graph_cache()
     lora, batch = make_lora(w, device), make_batch(w, device)
     _check(impl, lora, batch.x, batch.token_ranks, w.dtype, batch.seg_starts)
 
@@ -134,10 +128,6 @@ def test_large_rank(impl, dtype, shape):
 def test_rank_zero(impl, ranks):
     """Rank 0 means no adapter: those rows must be exactly zero. All-zero is r_limit = 0."""
     device = _device_and_skip(impl, "fp32")
-    if HAS_CUDA:
-        from rankfuse.baselines.ablations.grouped import clear_graph_cache
-
-        clear_graph_cache()
     w = Workload(1, 1, h_in=64, h_out=48, r_max=32, dtype="fp32")
     lora = make_lora(w, device)
     token_ranks = torch.tensor(ranks, dtype=torch.int32, device=device)
@@ -164,3 +154,50 @@ def test_rf1_fused_r_limit():
     for bad in (-1, lora.r_max + 1):
         with pytest.raises(ValueError):
             impl(batch.x, lora, batch.token_ranks, r_limit=bad)
+
+
+def test_b2_grouped_prepared_add_and_scale():
+    """b2_grouped with prepare's groups: write and add modes, rank-0 rows, per-rank scale."""
+    device = "cuda" if HAS_CUDA else "cpu"
+    impl = REGISTRY["b2_grouped"]
+    w = Workload(1, 1, h_in=64, h_out=48, r_max=32, dtype="fp32")
+    lora = make_lora(w, device)
+    lora.scale_per_rank = {4: 2.0, 16: 0.5, 32: 1.0}  # rank 8 missing: scales to 0, as in apply_scale
+    token_ranks = torch.tensor([0, 4, 16, 32, 8, 0, 4, 32], dtype=torch.int32, device=device)
+    x = torch.randn(len(token_ranks), 64, device=device)
+    expected = REGISTRY["b0_reference"](x, lora, token_ranks)
+    meta = impl.prepare(x, lora, token_ranks)
+    torch.testing.assert_close(impl(x, lora, token_ranks, **meta), expected, rtol=1e-4, atol=1e-4)
+    out = torch.full((len(token_ranks), 48), 7.0, device=device)
+    impl(x, lora, token_ranks, out=out, **meta)
+    torch.testing.assert_close(out, expected, rtol=1e-4, atol=1e-4)
+    base = torch.randn(len(token_ranks), 48, device=device)
+    out = base.clone()
+    impl(x, lora, token_ranks, out=out, add=True, **meta)
+    torch.testing.assert_close(out, base + expected, rtol=1e-4, atol=1e-4)
+
+
+@pytest.mark.skipif(not HAS_CUDA, reason="requires CUDA")
+def test_b2_grouped_graph_capture():
+    """With prepare's groups the call has no host sync: capture in add mode, replay on new x."""
+    impl = REGISTRY["b2_grouped"]
+    w = Workload(40, 1, h_in=128, h_out=96, r_max=32, dist="uniform", dtype="fp16", seed=4)
+    lora, batch = make_lora(w, "cuda"), make_batch(w, "cuda")
+    x, token_ranks = batch.x, batch.token_ranks
+    meta = impl.prepare(x, lora, token_ranks)
+    base = torch.randn(40, 96, device="cuda", dtype=torch.float16)
+    out = base.clone()
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream):
+        impl(x, lora, token_ranks, out=out, add=True, **meta)
+    torch.cuda.current_stream().wait_stream(stream)
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        impl(x, lora, token_ranks, out=out, add=True, **meta)
+    x.copy_(torch.randn_like(x))
+    out.copy_(base)
+    graph.replay()
+    torch.cuda.synchronize()
+    expected = base.float() + REGISTRY["b0_reference"](x, lora, token_ranks).float()
+    torch.testing.assert_close(out.float(), expected, rtol=2e-2, atol=2e-2)

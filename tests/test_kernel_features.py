@@ -1,10 +1,9 @@
-"""Serving features of the fused kernels (rankfuse_lora) and the graphed B1 baseline.
+"""Serving features of the split-K kernels, through each variant's raw-tensor function.
 
 tests/test_correctness.py checks every registered implementation through the common
 (x, lora, token_ranks) interface. These tests cover what that interface cannot express:
 adding into an existing output, several output slices in one launch, output column views,
-CUDA-graph capture and replay, a precomputed rank order, and repeated graph replays. RF1 is
-tested on both of its paths: split-K (the default) and the single kernel (split_k=0).
+CUDA-graph capture and replay, a precomputed rank order, and explicit split-K slice counts.
 Every check compares against B0 (fp32 reference) on the same inputs.
 """
 
@@ -18,25 +17,28 @@ HAS_FUSED = torch.cuda.is_available() and "rf1_fused" in REGISTRY
 pytestmark = pytest.mark.skipif(not HAS_FUSED, reason="requires the fused Triton kernels on CUDA")
 
 if HAS_FUSED:
-    from rankfuse.kernels.rankfuse_fused import rankfuse_lora
+    from rankfuse.kernels.rankfuse_rf1 import rf1
+    from rankfuse.kernels.rankfuse_rf2_index import rf2_index
+    from rankfuse.kernels.rankfuse_rf2_segment import rf2_probe, rf2_segment
 
 TOL = {torch.float32: 1e-4, torch.float16: 2e-2}
+# Every variant that takes raw tensors and runs the split-K kernels at the batch's width or below.
 KERNELS = pytest.mark.parametrize(
     "kernel",
-    [
-        dict(rank_sort=False),
-        dict(rank_sort=False, split_k=0),
-        dict(rank_sort=True),
-        dict(rank_skip=True),
-        dict(rank_skip=True, full_width=True),
-        dict(rank_skip=True, rank_sort=True),
-        dict(rank_skip=True, rank_sort=True, full_width=True),
-        dict(rank_probe=1),
-        dict(rank_probe=2),
-    ],
-    ids=["rf1", "rf1_single", "rf2_fused", "rf2_segment", "rf2_segment_fw", "rf2_index", "rf2_index_fw", "rf2_probe_read",
-         "rf2_probe_branch"],
+    ["rf1", "rf2_segment", "rf2_segment_fw", "rf2_index", "rf2_index_fw", "rf2_probe_read", "rf2_probe_branch"],
 )
+
+
+def _lora(x, A_t, B, token_ranks, kernel="rf1", r_limit=None, order=None, **kw):
+    """Call one variant's raw-tensor function: kw is out, add, slice_sizes, scale_table (split_k: rf1 only)."""
+    if kernel == "rf1":
+        return rf1(x, A_t, B, token_ranks, r_limit=r_limit, **kw)
+    full = kernel.endswith("_fw")
+    if kernel.startswith("rf2_segment"):
+        return rf2_segment(x, A_t, B, token_ranks, r_limit, full_width=full, **kw)
+    if kernel.startswith("rf2_index"):
+        return rf2_index(x, A_t, B, token_ranks, r_limit, order=order, full_width=full, **kw)
+    return rf2_probe(x, A_t, B, token_ranks, r_limit, 1 if kernel == "rf2_probe_read" else 2, **kw)
 DTYPES = pytest.mark.parametrize("dtype", [torch.float32, torch.float16], ids=["fp32", "fp16"])
 
 
@@ -82,7 +84,7 @@ def test_add_into_output(kernel, dtype):
     x, A_t, B, ranks = _inputs(37, 192, [160], 32, dtype, seed=1)
     base = torch.randn(37, 160, device="cuda", dtype=dtype)
     out = base.clone()
-    rankfuse_lora(x, A_t, B, ranks, out=out, add=True, **kernel)
+    _lora(x, A_t, B, ranks, kernel, out=out, add=True)
     _assert_close(out, base.float() + _reference(x, A_t, B, ranks, [160]), dtype)
 
 
@@ -100,7 +102,7 @@ def test_slices(kernel, dtype, add):
         expected = expected + base.float()
     else:
         out = torch.full((53, sum(sizes)), float("nan"), device="cuda", dtype=dtype)
-    rankfuse_lora(x, A_t, B, ranks, out=out, add=add, slice_sizes=sizes, **kernel)
+    _lora(x, A_t, B, ranks, kernel, out=out, add=add, slice_sizes=sizes)
     assert torch.isfinite(out).all(), "some output columns were never written"
     _assert_close(out, expected, dtype)
 
@@ -112,7 +114,7 @@ def test_output_column_view(kernel):
     buffer = torch.randn(21, 200, device="cuda")
     before = buffer.clone()
     view = buffer[:, 50:130]
-    rankfuse_lora(x, A_t, B, ranks, out=view, add=True, slice_sizes=[64, 16], **kernel)
+    _lora(x, A_t, B, ranks, kernel, out=view, add=True, slice_sizes=[64, 16])
     _assert_close(view, before[:, 50:130] + _reference(x, A_t, B, ranks, [64, 16]), torch.float32)
     assert torch.equal(buffer[:, :50], before[:, :50]) and torch.equal(buffer[:, 130:], before[:, 130:])
 
@@ -125,7 +127,7 @@ def test_per_rank_scale_with_slices(kernel):
     table = torch.zeros(33, device="cuda")
     for r, s in scale_per_rank.items():
         table[r] = s
-    out = rankfuse_lora(x, A_t, B, ranks, slice_sizes=sizes, scale_table=table, **kernel)
+    out = _lora(x, A_t, B, ranks, kernel, slice_sizes=sizes, scale_table=table)
     _assert_close(out, _reference(x, A_t, B, ranks, sizes, scale_per_rank), torch.float32)
 
 
@@ -137,7 +139,7 @@ def test_all_zero_blocks(kernel, add):
     x, A_t, B, token_ranks = _inputs(40, 64, [48], 32, torch.float32, seed=5, ranks=ranks)
     base = torch.randn(40, 48, device="cuda")
     out = base.clone() if add else torch.full((40, 48), float("nan"), device="cuda")
-    rankfuse_lora(x, A_t, B, token_ranks, out=out, add=add, **kernel)
+    _lora(x, A_t, B, token_ranks, kernel, out=out, add=add)
     expected = _reference(x, A_t, B, token_ranks, [48]) + (base if add else 0)
     _assert_close(out, expected, torch.float32)
 
@@ -151,7 +153,7 @@ def test_cuda_graph_capture_and_replay(kernel):
     out = torch.empty(29, sum(sizes), device="cuda")
 
     def run():
-        rankfuse_lora(x, A_t, B, ranks, out=out, slice_sizes=sizes, r_limit=32, **kernel)
+        _lora(x, A_t, B, ranks, kernel, out=out, slice_sizes=sizes, r_limit=32)
 
     stream = torch.cuda.Stream()
     stream.wait_stream(torch.cuda.current_stream())
@@ -174,34 +176,29 @@ def test_rf2_precomputed_order():
     """A scheduler-prepared rank order gives the same result as the internal sort."""
     x, A_t, B, ranks = _inputs(70, 128, [96], 64, torch.float16, seed=8)
     order = torch.argsort(ranks, stable=True)
-    with_order = rankfuse_lora(x, A_t, B, ranks, rank_sort=True, order=order)
-    without = rankfuse_lora(x, A_t, B, ranks, rank_sort=True)
-    torch.testing.assert_close(with_order, without)
-    with_order = rankfuse_lora(x, A_t, B, ranks, rank_sort=True, rank_skip=True, order=order)
-    without = rankfuse_lora(x, A_t, B, ranks, rank_sort=True, rank_skip=True)
+    with_order = rf2_index(x, A_t, B, ranks, None, order=order)
+    without = rf2_index(x, A_t, B, ranks, None)
     torch.testing.assert_close(with_order, without)
 
 
 def test_invalid_arguments():
     x, A_t, B, ranks = _inputs(8, 64, [32, 16], 16, torch.float32, seed=9)
     with pytest.raises(ValueError):
-        rankfuse_lora(x, A_t, B, ranks, add=True, slice_sizes=[32, 16])  # add needs out
+        rf1(x, A_t, B, ranks, add=True, slice_sizes=[32, 16])  # add needs out
     with pytest.raises(ValueError):
-        rankfuse_lora(x, A_t, B, ranks, slice_sizes=[32])  # one width for two slices
+        rf1(x, A_t, B, ranks, slice_sizes=[32])  # one width for two slices
     with pytest.raises(ValueError):
-        rankfuse_lora(x, A_t, B, ranks, slice_sizes=[32, 40])  # wider than B
+        rf1(x, A_t, B, ranks, slice_sizes=[32, 40])  # wider than B
     with pytest.raises(ValueError):
-        rankfuse_lora(x, A_t, B, ranks, slice_sizes=[32, 16], out=torch.empty(8, 40, device="cuda"))
+        rf1(x, A_t, B, ranks, slice_sizes=[32, 16], out=torch.empty(8, 40, device="cuda"))
     with pytest.raises(ValueError):
-        rankfuse_lora(x, A_t, B, ranks, split_k=-1)
+        rf1(x, A_t, B, ranks, split_k=0)  # a slice count must be positive
     with pytest.raises(ValueError):
-        rankfuse_lora(x, A_t, B, ranks, rank_skip=True, split_k=0)  # skipping runs on split-K
+        rf1(x, A_t, B, ranks, slice_sizes=[32, 16], r_limit=17)  # above r_max
     with pytest.raises(ValueError):
-        rankfuse_lora(x, A_t, B, ranks, full_width=True)  # the control for rank_skip
+        rf2_segment(x, A_t, B, ranks, None, slice_sizes=[32])  # the RF2 wrappers check the same way
     with pytest.raises(ValueError):
-        rankfuse_lora(x, A_t, B, ranks, rank_probe=3)
-    with pytest.raises(ValueError):
-        rankfuse_lora(x, A_t, B, ranks, rank_probe=1, rank_skip=True)
+        rf2_probe(x, A_t, B, ranks, None, 3)
 
 
 @pytest.mark.parametrize("split_k", [1, 2, 3, 7, 64], ids=lambda s: f"S{s}")
@@ -213,36 +210,8 @@ def test_rf1_split_counts(split_k, T):
     x, A_t, B, ranks = _inputs(T, 520, sizes, 64, torch.float16, seed=11)
     base = torch.randn(T, sum(sizes), device="cuda", dtype=torch.float16)
     out = base.clone()
-    rankfuse_lora(x, A_t, B, ranks, out=out, add=True, slice_sizes=sizes, split_k=split_k)
+    rf1(x, A_t, B, ranks, out=out, add=True, slice_sizes=sizes, split_k=split_k)
     _assert_close(out, base.float() + _reference(x, A_t, B, ranks, sizes), torch.float16)
-
-
-@pytest.mark.parametrize("T, r_max", [(64, 128), (300, 128), (300, 256)], ids=["decode-r128", "prefill-r128", "prefill-r256"])
-def test_rf1_paths_agree(T, r_max):
-    """RF1's split-K path and its single kernel give the same delta (fp32). Above 128 tokens
-    the split-K expand runs one tile per program; r_max 256 in fp32 narrows its tiles."""
-    x, A_t, B, ranks = _inputs(T, 384, [520], r_max, torch.float32, seed=12)
-    splitk = rankfuse_lora(x, A_t, B, ranks)
-    single = rankfuse_lora(x, A_t, B, ranks, split_k=0)
-    torch.testing.assert_close(splitk, single, rtol=1e-4, atol=1e-4)
-    _assert_close(splitk, _reference(x, A_t, B, ranks, [520]), torch.float32)
-
-
-def test_b1_graphed_repeated_replays():
-    """b1_padded_graphed replays the same graph on later calls; results must stay correct
-    after unrelated allocations reuse freed memory (the bug fixed in b2_grouped_graphed)."""
-    from rankfuse.workloads import Workload, make_batch, make_lora
-
-    w = Workload(17, 1, h_in=128, h_out=96, r_max=32, dtype="fp32", seed=10)
-    lora, batch = make_lora(w, "cuda"), make_batch(w, "cuda")
-    expected = REGISTRY["b0_reference"](batch.x, lora, batch.token_ranks)
-    impl = REGISTRY["b1_padded_graphed"]
-    first = impl(batch.x, lora, batch.token_ranks).clone()
-    junk = [torch.randint(0, 10**6, (256,), device="cuda") for _ in range(64)]  # noqa: F841
-    second = impl(batch.x, lora, batch.token_ranks)
-    torch.cuda.synchronize()
-    _assert_close(first, expected, torch.float32)
-    _assert_close(second, expected, torch.float32)
 
 
 # RF2 variants (rankfuse_rf2_*.py). Their registered wrappers take one adapter; these tests cover
@@ -343,8 +312,8 @@ def test_rf2_bucketed_slices():
 def test_full_width_control_matches(T, r_max):
     """The control and rank skipping use different widths but must give the same delta."""
     x, A_t, B, ranks = _inputs(T, 384, [320], r_max, torch.float32, seed=18)
-    skipped = rankfuse_lora(x, A_t, B, ranks, rank_skip=True)
-    full = rankfuse_lora(x, A_t, B, ranks, rank_skip=True, full_width=True)
+    skipped = rf2_segment(x, A_t, B, ranks, None)
+    full = rf2_segment(x, A_t, B, ranks, None, full_width=True)
     torch.testing.assert_close(skipped, full, rtol=1e-4, atol=1e-4)
     _assert_close(skipped, _reference(x, A_t, B, ranks, [320]), torch.float32)
 
@@ -425,7 +394,7 @@ def test_rf2_ranges_sorted_graph_capture():
 def test_tuned_table_entries(monkeypatch, name, loop_expand):
     """A table entry for every width (tiled or loop expand, non-default warps and tiles) is applied
     and still matches B0, on a sorted mixed-rank prefill batch in add mode."""
-    from rankfuse.kernels import rankfuse_fused as rf
+    from rankfuse.kernels import splitk as rf
 
     T = 300
     entry = dict(bm=32, shrink_warps=8, bh=64, stages=2, bn=128, expand_warps=4, loop_expand=loop_expand)

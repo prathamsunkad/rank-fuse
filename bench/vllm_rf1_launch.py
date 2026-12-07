@@ -1,6 +1,6 @@
 """Host-side (Python + launch) cost of one eager LoRA call: RF1 vs B1, before and after the fast path.
 
-The serving fast path of rankfuse_lora (rankfuse/kernels/rankfuse_fused.py, `RF1Launcher`) moves
+The serving fast path of rankfuse_lora (rankfuse/kernels/splitk.py, `RF1Launcher`) moves
 input checks to setup, takes r_limit from the caller (no host sync), caches the launch
 configuration and the compiled Triton kernels, reuses its fp32 workspace and launches the
 compiled kernels directly. This script measures where the time of one eager call goes, on the
@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from rankfuse.baselines import padded  # noqa: E402
 from rankfuse.interface import MatryoshkaLoRA  # noqa: E402
-from rankfuse.kernels import rankfuse_fused as rf  # noqa: E402
+from rankfuse.kernels import splitk as rf  # noqa: E402
 
 # (name, h_in, slice widths) of the four LoRA layer types of Qwen2.5-0.5B (vLLM's merged layout)
 LAYERS = [("qkv", 896, (896, 128, 128)), ("o", 896, (896,)), ("gate_up", 896, (4864, 4864)), ("down", 4864, (896,))]

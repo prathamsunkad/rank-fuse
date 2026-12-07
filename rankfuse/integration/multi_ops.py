@@ -46,7 +46,7 @@ import os
 #   rf2_ma_splitk  mode "rank_sorted": tokens sorted by (adapter, rank), every tile branches at run
 #                  time to the smallest rank bucket covering its own limit (BUCKETED), so lower ranks
 #                  also skip MMA work under CUDA-graph replay (limits are read from the tile table)
-# (2c30e56, kernels-v2): both run on rankfuse_fused.splitk_pass (MULTI); RF2-MA = RANK_SKIP per tile.
+# (2c30e56, kernels-v2): both run on splitk.splitk_pass (MULTI); RF2-MA = RANK_SKIP per tile.
 #   rf2_ma_widths  mode "adapter_bucket": groups of (adapter, width bucket), RANK_SKIP
 #   (047f671 / 226368e) every tile reads its tokens' ranks at run time, also at graph replay; the
 #   *_table variants take the tile width from the tile table's limit column instead (cheaper).

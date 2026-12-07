@@ -25,13 +25,13 @@ every later step whatever its ranks, so it must cover every rank up to r_max. Ra
 the padded rank rows that an eager call at that step would skip. Outside capture (eager mode,
 or batches larger than the largest captured size) r_limit is the step's own maximum rank.
 
-The launch itself is rankfuse.kernels.rankfuse_fused.RF1Launcher (one per layer, created on the
+The launch itself is rankfuse.kernels.splitk.RF1Launcher (one per layer, created on the
 first call, before any capture since vLLM warms up every shape first).
 """
 
 import torch
 
-from rankfuse.kernels.rankfuse_fused import RF1Launcher
+from rankfuse.kernels.splitk import RF1Launcher
 
 _LIB = torch.library.Library("rankfuse", "FRAGMENT")
 # (A_t ptr, B ptr, slice sizes, max_tokens, scale ptr) -> launcher. Each entry holds A_t and B,

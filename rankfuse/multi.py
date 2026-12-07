@@ -308,7 +308,7 @@ def _r_pad(r: int) -> int:
 
 def default_block_m(T: int, num_groups: int, r_pad: int) -> int:
     """Tokens per tile: 16 for decode-sized batches or small groups; up to 64 for long groups
-    (and <= 32 KiB of fp32 v per program for r_pad > 64, as rankfuse_fused._block_m)."""
+    (and <= 32 KiB of fp32 v per program for r_pad > 64, as splitk._block_m)."""
     if T <= 128:
         return 16
     avg = T / max(num_groups, 1)

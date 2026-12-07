@@ -1,4 +1,4 @@
-"""Rank skipping in the multi mode reads per-token ranks at CUDA-graph replay (rankfuse_fused.py, section 9).
+"""Rank skipping in the multi mode reads per-token ranks at CUDA-graph replay (splitk.py, section 7).
 
 Each tile takes its width from its tokens' ranks in token_ranks when it runs, as Tony's single-adapter
 RANK_SKIP does; nothing about ranks is fixed when the graph is captured (the tile table's limit column

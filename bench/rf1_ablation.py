@@ -21,7 +21,7 @@ import torch
 from run_sweep import gpu_name, git_sha, time_graph  # also puts the repo on sys.path
 
 from rankfuse.interface import REGISTRY  # noqa: E402
-from rankfuse.kernels import rankfuse_fused as rf  # noqa: E402
+from rankfuse.kernels import splitk as rf  # noqa: E402
 from rankfuse.workloads import Workload, make_batch, make_lora  # noqa: E402
 
 ABLATIONS: dict[str, dict] = {

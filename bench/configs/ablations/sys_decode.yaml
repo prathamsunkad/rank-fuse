@@ -9,10 +9,10 @@
 #              comparison with earlier sweeps, and all_min / all_max as sanity rows (RF2 = RF1).
 #   seed       0, 1, 2: different adapter weights, inputs and request order; report the median.
 # Graph timing (GPU time; batch max rank and rank order prepared outside the graph). b2_grouped
-# cannot be captured and is timed eagerly; b2_grouped_graphed replays its own graph.
+# cannot be captured and is timed eagerly.
 # 756 workloads x 5 impls: rough guess, about 2 h on an A100 (sbatch -t 03:00:00).
 name: sys_decode
-impls: [b1_padded, b2_grouped, b2_grouped_graphed, rf1_fused, rf2_segment]
+impls: [b1_padded, b2_grouped, rf1_fused, rf2_segment]
 timing: graph
 warmup: 10
 reps: 50

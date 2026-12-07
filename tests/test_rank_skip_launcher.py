@@ -46,7 +46,7 @@ def _order(ranks_cpu, max_tokens):
 @pytest.mark.parametrize("indexed", [True, False])
 def test_eager_matches_rf1(shape, T, indexed):
     from rankfuse.integration.rank_skip import RankSkipLauncher
-    from rankfuse.kernels.rankfuse_fused import RF1Launcher
+    from rankfuse.kernels.splitk import RF1Launcher
 
     gen = torch.Generator().manual_seed(T)
     h_in, sizes = SHAPES[shape]
@@ -68,7 +68,7 @@ def test_eager_matches_rf1(shape, T, indexed):
 def test_graph_replay_follows_ranks(indexed):
     """Capture at one rank pattern, refill ranks/order in place, replay: matches eager RF1."""
     from rankfuse.integration.rank_skip import RankSkipLauncher, fill_order
-    from rankfuse.kernels.rankfuse_fused import RF1Launcher
+    from rankfuse.kernels.splitk import RF1Launcher
 
     gen = torch.Generator().manual_seed(0)
     h_in, sizes = SHAPES["qkv_7b"]

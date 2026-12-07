@@ -1,4 +1,4 @@
-"""RF1-MA on the shared split-K kernels (rankfuse_fused.py, MULTI mode): rf1_ma and its options.
+"""RF1-MA on the shared split-K kernels (splitk.py, MULTI mode): rf1_ma and its options.
 
     reference      rf1_ma (and the RANK_SKIP / full-width options of multi_lora_splitk) against
                    B0-multi: dense and paged layouts, merged slices, per-adapter scales, rank 0 and
@@ -16,7 +16,7 @@ import pytest
 import torch
 
 from rankfuse.debug import TOL
-from rankfuse.kernels import rankfuse_fused as rf
+from rankfuse.kernels import splitk as rf
 from rankfuse.kernels import rankfuse_multi as rm
 from rankfuse.multi import MULTI_REGISTRY, MultiWorkload, build_meta, load_all, make_batch, make_weights, tile_capacity
 

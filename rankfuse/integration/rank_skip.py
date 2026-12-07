@@ -5,7 +5,7 @@ capture r_limit is forced to r_max, because a graph is replayed for later steps 
 ranks. So with graphs on (every decode step up to the largest captured size), RankFuse computes
 rank r_max for every token, exactly the work of stock vLLM padded to max_lora_rank.
 
-What this mode runs instead. Tony's RANK_SKIP split-K kernels (rankfuse_fused.py, section 8,
+What this mode runs instead. Tony's RANK_SKIP split-K kernels (splitk.py, section 2,
 `_splitk_shrink_kernel` / `_splitk_expand_kernel` with RANK_SKIP): each BM-token block READS ITS
 TOKENS' RANKS FROM DEVICE MEMORY at run time and branches to a part compiled for the smallest
 bucket (16 / 32 / 64 / 128 / 256 rank rows) that covers the block's maximum rank; a block whose
@@ -51,7 +51,7 @@ import os
 import numpy as np
 import torch
 
-from rankfuse.kernels import rankfuse_fused as rf
+from rankfuse.kernels import splitk as rf
 
 MODES = ("rf1", "rf2_index", "rf2_segment")
 

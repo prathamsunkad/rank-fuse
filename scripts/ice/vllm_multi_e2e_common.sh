@@ -15,7 +15,7 @@ import rankfuse, sys, hashlib
 f = rankfuse.__file__
 print("rankfuse from", f)
 assert "/wt/vllm-multi/" in f, f
-for k in ("rankfuse_fused", "rankfuse_multi"):
+for k in ("splitk", "rankfuse_multi"):
     p = f.rsplit("/", 1)[0] + f"/kernels/{k}.py"
     print(k, hashlib.sha256(open(p, "rb").read()).hexdigest())
 PY

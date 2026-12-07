@@ -8,7 +8,7 @@ sanity check, against the fp32 reference.
 import pytest
 import torch
 
-from rankfuse.kernels import rankfuse_fused as rf
+from rankfuse.kernels import splitk as rf
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
