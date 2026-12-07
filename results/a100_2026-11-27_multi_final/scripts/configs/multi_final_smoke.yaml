@@ -1,0 +1,21 @@
+# Smoke for the final-kernel sweep: every implementation of multi_a100_final_r*.yaml on a few batches.
+name: multi-final-smoke
+impls: [rf1_ma, rf2_ma_splitk, rf2_ma_bucketed, rf2_ma_widths, rf1_ma_legacy, b1_multi, b3_multi, b4_multi_copies, b4_multi_shared]
+warmup: 5
+reps: 5
+graph_replays: 10
+flush_l2: true
+shapes:
+  4096x4096: [4096, 4096]
+  gate_up7: [3584, 18944]
+tokens:
+  decode-1: [1, 1]
+  decode-32: [32, 1]
+  prefill-2048: [16, 128]
+grid:
+  num_adapters: [1, 16]
+  popularity: uniform
+  dist: [uniform, all_max]
+  pages: shuffled
+  r_max: 256
+  dtype: fp16

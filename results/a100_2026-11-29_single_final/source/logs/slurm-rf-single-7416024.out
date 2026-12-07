@@ -1,0 +1,80 @@
+---------------------------------------
+Begin Slurm Prolog: Nov-29-2026 20:43:49
+Job ID:    7416024
+User ID:   psunkad3
+Account:   cse
+Job name:  rf-single
+Partition: coc-gpu
+QOS:       coc-ice
+---------------------------------------
+job 7416024 on atl1-1-03-007-35-0.pace.gatech.edu at 2026-11-29T20:43:52-05:00, MODE=smoke RMAX=
+name, driver_version, memory.total [MiB], clocks.max.sm [MHz], clocks.max.memory [MHz]
+NVIDIA A100-PCIE-40GB, 615.71.09, 40960 MiB, 1410 MHz, 1215 MHz
+rankfuse.__file__ /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/rankfuse/__init__.py
+torch 2.13.0+cu130 cuda 13.0 triton 3.7.1
+vllm 0.32.0
+device_name 'NVIDIA A100-PCIE-40GB' sm 8.0 SMs 108 mem_GiB 39.5
+max_shared_mem (triton) 166912
+tuned table: TUNED_GPU 'NVIDIA A100 80GB PCIe' entries 12 applies on this GPU False
+RANKFUSE_TUNED None
+rankfuse_multi.MULTI_TUNED False MULTI_SPLIT_RULE True
+TORCH_EXTENSIONS_DIR /home/hice1/psunkad3/scratch/rankfuse/torch_ext/final_sweep
+git HEAD 1eb19c0 branch pratham/newmultiadapter; kernels last changed e47a27c
+uncommitted tracked diff: 
+sha256 rankfuse_fused.py 6c686e67f2046e02 rankfuse_multi.py 9f2b7cc608977513 bgmv_config.h bc4f01aa9745e302
+device is 'NVIDIA A100-PCIE-40GB', not 'NVIDIA A100 80GB PCIe'
+== tests/test_correctness.py
+    with open(self.logfile, "w", encoding="utf-8") as logfile:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 122] Disk quota exceeded: '/storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-29_single_final/source/logs/test_correctness-smoke-t1-7416024.xml'
+/var/lib/slurm/slurmd/job7416024/slurm_script: line 71: results/a100_2026-11-29_single_final/source/logs/test_kernel_features-smoke-t1-7416024.out: Disk quota exceeded
+== tests/test_kernel_features.py
+tail: cannot open 'results/a100_2026-11-29_single_final/source/logs/test_kernel_features-smoke-t1-7416024.out' for reading: No such file or directory
+/var/lib/slurm/slurmd/job7416024/slurm_script: line 71: results/a100_2026-11-29_single_final/source/logs/test_launch_plan_vs_splitk_pass-smoke-t1-7416024.out: Disk quota exceeded
+== tests/test_launch_plan_vs_splitk_pass.py
+tail: cannot open 'results/a100_2026-11-29_single_final/source/logs/test_launch_plan_vs_splitk_pass-smoke-t1-7416024.out' for reading: No such file or directory
+/var/lib/slurm/slurmd/job7416024/slurm_script: line 71: results/a100_2026-11-29_single_final/source/logs/test_slora_bgmv-smoke-t1-7416024.out: Disk quota exceeded
+== tests/test_slora_bgmv.py
+tail: cannot open 'results/a100_2026-11-29_single_final/source/logs/test_slora_bgmv-smoke-t1-7416024.out' for reading: No such file or directory
+/var/lib/slurm/slurmd/job7416024/slurm_script: line 71: results/a100_2026-11-29_single_final/source/logs/test_vllm_ops-smoke-t1-7416024.out: Disk quota exceeded
+== tests/test_vllm_ops.py
+tail: cannot open 'results/a100_2026-11-29_single_final/source/logs/test_vllm_ops-smoke-t1-7416024.out' for reading: No such file or directory
+/var/lib/slurm/slurmd/job7416024/slurm_script: line 71: results/a100_2026-11-29_single_final/source/logs/test_sweep_config-smoke-t1-7416024.out: Disk quota exceeded
+== tests/test_sweep_config.py
+tail: cannot open 'results/a100_2026-11-29_single_final/source/logs/test_sweep_config-smoke-t1-7416024.out' for reading: No such file or directory
+tee: results/a100_2026-11-29_single_final/source/logs/smoke-smoke-t1-7416024-7416024.out: Disk quota exceeded
+48 workloads x 10 impls on NVIDIA A100-PCIE-40GB (roofline: A100-40GB, timing: graph, mode: add) -> results/a100_2026-11-29_single_final/source/smoke-smoke-t1-7416024.csv
+Traceback (most recent call last):
+  File "/storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/bench/run_mixed_sweep.py", line 24, in <module>
+    run_sweep.main()
+  File "/storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/bench/run_sweep.py", line 250, in main
+    with out.open("w", newline="") as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/pathlib.py", line 1044, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 122] Disk quota exceeded: 'results/a100_2026-11-29_single_final/source/smoke-smoke-t1-7416024.csv'
+tee: results/a100_2026-11-29_single_final/source/logs/smoke-bound-smoke-t1-7416024-7416024.out: Disk quota exceeded
+72 workloads x 1 impls on NVIDIA A100-PCIE-40GB (roofline: A100-40GB, timing: graph, mode: add) -> results/a100_2026-11-29_single_final/source/smoke-bound-smoke-t1-7416024.csv
+Traceback (most recent call last):
+  File "/storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/bench/run_sweep.py", line 317, in <module>
+    main()
+  File "/storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/bench/run_sweep.py", line 250, in main
+    with out.open("w", newline="") as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/storage/ice1/4/7/psunkad3/rankfuse/env/lib/python3.11/pathlib.py", line 1044, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 122] Disk quota exceeded: 'results/a100_2026-11-29_single_final/source/smoke-bound-smoke-t1-7416024.csv'
+---------------------------------------
+Begin Slurm Epilog: Nov-29-2026 20:49:51
+Job ID:        7416024
+User ID:       psunkad3
+Account:       cse
+Job name:      rf-single
+Resources:     cpu=8,gres/gpu:a100=1,mem=96G,node=1
+Rsrc Used:     cput=00:48:32,vmem=0,walltime=00:06:04,mem=3307368K,energy_used=0
+Partition:     coc-gpu
+QOS:           coc-ice
+Nodes:         atl1-1-03-007-35-0
+---------------------------------------

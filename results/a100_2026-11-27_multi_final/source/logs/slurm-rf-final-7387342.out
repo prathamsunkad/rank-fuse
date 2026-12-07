@@ -1,0 +1,432 @@
+---------------------------------------
+Begin Slurm Prolog: Nov-27-2026 20:52:43
+Job ID:    7387342
+User ID:   psunkad3
+Account:   cse
+Job name:  rf-final
+Partition: coc-gpu
+QOS:       coc-ice
+---------------------------------------
+job 7387342 on atl1-1-01-005-15-0.pace.gatech.edu at 2026-11-27T20:52:47-05:00, MODE=ncu RMAX=
+name, driver_version, memory.total [MiB], clocks.max.sm [MHz], clocks.max.memory [MHz]
+NVIDIA A100 80GB PCIe, 615.71.09, 81920 MiB, 1410 MHz, 1512 MHz
+rankfuse.__file__ /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/rankfuse/__init__.py
+torch 2.13.0+cu130 cuda 13.0 triton 3.7.1
+vllm 0.32.0
+device_name 'NVIDIA A100 80GB PCIe' sm 8.0 SMs 108 mem_GiB 79.3
+max_shared_mem (triton) 166912
+tuned table: TUNED_GPU 'NVIDIA A100 80GB PCIe' entries 12 applies on this GPU True
+rankfuse_multi.MULTI_TUNED False MULTI_SPLIT_RULE True
+TORCH_EXTENSIONS_DIR /home/hice1/psunkad3/scratch/rankfuse/torch_ext/final_sweep
+git HEAD 1eb19c0 branch pratham/newmultiadapter; kernels last changed e47a27c
+uncommitted tracked diff: 
+sha256 rankfuse_fused.py 6c686e67f2046e02 rankfuse_multi.py 9f2b7cc608977513 bgmv_config.h bc4f01aa9745e302
+Version 2026.3.0.0 (build 38525999) (public-release)
+==PROF== Connected to process 3758429 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 64, "mean_rank": 21.34375, "ideal_bytes": 8519680, "ideal_us": 4.402935400516795}
+==PROF== Disconnected from process 3758429
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-32-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-32-1-r64.csv
+==PROF== Connected to process 3758656 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_splitk", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 64, "mean_rank": 21.34375, "ideal_bytes": 8519680, "ideal_us": 4.402935400516795}
+==PROF== Disconnected from process 3758656
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-32-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-32-1-r64.csv
+==PROF== Connected to process 3758880 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 2: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 3: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 4: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 5: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_bucketed", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["plan"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 64, "mean_rank": 21.34375, "ideal_bytes": 8519680, "ideal_us": 4.402935400516795}
+==PROF== Disconnected from process 3758880
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-32-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-32-1-r64.csv
+==PROF== Connected to process 3759332 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_widths", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 64, "mean_rank": 21.34375, "ideal_bytes": 8519680, "ideal_us": 4.402935400516795}
+==PROF== Disconnected from process 3759332
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-32-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-32-1-r64.csv
+==PROF== Connected to process 3759557 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_ma_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_ma_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma_legacy", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 64, "mean_rank": 21.34375, "ideal_bytes": 8519680, "ideal_us": 4.402935400516795}
+==PROF== Disconnected from process 3759557
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-32-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-32-1-r64.csv
+==PROF== Connected to process 3759782 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+Using default LoRA kernel configs
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_shrink_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_expand_kernel" - 2: 0%....50%....100% - 52 passes
+{"impl": "b3_multi", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["copies", "step"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 64, "mean_rank": 21.34375, "ideal_bytes": 8519680, "ideal_us": 4.402935400516795}
+==PROF== Disconnected from process 3759782
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-32-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-32-1-r64.csv
+==PROF== Connected to process 3760089 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_copies", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 64, "mean_rank": 21.34375, "ideal_bytes": 8519680, "ideal_us": 4.402935400516795}
+==PROF== Disconnected from process 3760089
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-32-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-32-1-r64.csv
+==PROF== Connected to process 3760473 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_shared", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 64, "mean_rank": 21.34375, "ideal_bytes": 8519680, "ideal_us": 4.402935400516795}
+==PROF== Disconnected from process 3760473
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-32-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-32-1-r64.csv
+==PROF== Connected to process 3760754 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 74, "tokens_per_active_adapter": 8.0, "batch_max_rank": 64, "mean_rank": 17.1328125, "ideal_bytes": 16777216, "ideal_us": 8.670395865633076}
+==PROF== Disconnected from process 3760754
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-128-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-128-1-r64.csv
+==PROF== Connected to process 3760981 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_splitk", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 74, "tokens_per_active_adapter": 8.0, "batch_max_rank": 64, "mean_rank": 17.1328125, "ideal_bytes": 16777216, "ideal_us": 8.670395865633076}
+==PROF== Disconnected from process 3760981
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-128-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-128-1-r64.csv
+==PROF== Connected to process 3761205 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 2: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 3: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 4: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 5: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_bucketed", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["plan"], "active_adapters": 16, "distinct_pairs": 74, "tokens_per_active_adapter": 8.0, "batch_max_rank": 64, "mean_rank": 17.1328125, "ideal_bytes": 16777216, "ideal_us": 8.670395865633076}
+==PROF== Disconnected from process 3761205
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-128-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-128-1-r64.csv
+==PROF== Connected to process 3761657 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_widths", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 74, "tokens_per_active_adapter": 8.0, "batch_max_rank": 64, "mean_rank": 17.1328125, "ideal_bytes": 16777216, "ideal_us": 8.670395865633076}
+==PROF== Disconnected from process 3761657
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-128-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-128-1-r64.csv
+==PROF== Connected to process 3761881 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_ma_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_ma_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma_legacy", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 74, "tokens_per_active_adapter": 8.0, "batch_max_rank": 64, "mean_rank": 17.1328125, "ideal_bytes": 16777216, "ideal_us": 8.670395865633076}
+==PROF== Disconnected from process 3761881
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-128-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-128-1-r64.csv
+==PROF== Connected to process 3762108 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+Using default LoRA kernel configs
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_shrink_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_expand_kernel" - 2: 0%....50%....100% - 52 passes
+{"impl": "b3_multi", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["copies", "step"], "active_adapters": 16, "distinct_pairs": 74, "tokens_per_active_adapter": 8.0, "batch_max_rank": 64, "mean_rank": 17.1328125, "ideal_bytes": 16777216, "ideal_us": 8.670395865633076}
+==PROF== Disconnected from process 3762108
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-128-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-128-1-r64.csv
+==PROF== Connected to process 3762390 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_copies", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 16, "distinct_pairs": 74, "tokens_per_active_adapter": 8.0, "batch_max_rank": 64, "mean_rank": 17.1328125, "ideal_bytes": 16777216, "ideal_us": 8.670395865633076}
+==PROF== Disconnected from process 3762390
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-128-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-128-1-r64.csv
+==PROF== Connected to process 3762672 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_shared", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 64, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 16, "distinct_pairs": 74, "tokens_per_active_adapter": 8.0, "batch_max_rank": 64, "mean_rank": 17.1328125, "ideal_bytes": 16777216, "ideal_us": 8.670395865633076}
+==PROF== Disconnected from process 3762672
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-128-1-r64.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-128-1-r64.csv
+==PROF== Connected to process 3762965 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 27, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 128, "mean_rank": 36.09375, "ideal_bytes": 15204352, "ideal_us": 7.857546253229974}
+==PROF== Disconnected from process 3762965
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-32-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-32-1-r128.csv
+==PROF== Connected to process 3763189 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_splitk", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 27, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 128, "mean_rank": 36.09375, "ideal_bytes": 15204352, "ideal_us": 7.857546253229974}
+==PROF== Disconnected from process 3763189
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-32-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-32-1-r128.csv
+==PROF== Connected to process 3763437 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 2: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 3: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 4: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 5: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 6: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 7: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_bucketed", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["plan"], "active_adapters": 11, "distinct_pairs": 27, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 128, "mean_rank": 36.09375, "ideal_bytes": 15204352, "ideal_us": 7.857546253229974}
+==PROF== Disconnected from process 3763437
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-32-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-32-1-r128.csv
+==PROF== Connected to process 3764005 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_widths", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 27, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 128, "mean_rank": 36.09375, "ideal_bytes": 15204352, "ideal_us": 7.857546253229974}
+==PROF== Disconnected from process 3764005
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-32-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-32-1-r128.csv
+==PROF== Connected to process 3764230 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_ma_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_ma_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma_legacy", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 27, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 128, "mean_rank": 36.09375, "ideal_bytes": 15204352, "ideal_us": 7.857546253229974}
+==PROF== Disconnected from process 3764230
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-32-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-32-1-r128.csv
+==PROF== Connected to process 3764456 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+Using default LoRA kernel configs
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_shrink_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_expand_kernel" - 2: 0%....50%....100% - 52 passes
+{"impl": "b3_multi", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["copies", "step"], "active_adapters": 11, "distinct_pairs": 27, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 128, "mean_rank": 36.09375, "ideal_bytes": 15204352, "ideal_us": 7.857546253229974}
+==PROF== Disconnected from process 3764456
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-32-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-32-1-r128.csv
+==PROF== Connected to process 3764739 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_copies", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 11, "distinct_pairs": 27, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 128, "mean_rank": 36.09375, "ideal_bytes": 15204352, "ideal_us": 7.857546253229974}
+==PROF== Disconnected from process 3764739
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-32-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-32-1-r128.csv
+==PROF== Connected to process 3765025 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_shared", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 11, "distinct_pairs": 27, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 128, "mean_rank": 36.09375, "ideal_bytes": 15204352, "ideal_us": 7.857546253229974}
+==PROF== Disconnected from process 3765025
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-32-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-32-1-r128.csv
+==PROF== Connected to process 3765307 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 77, "tokens_per_active_adapter": 8.0, "batch_max_rank": 128, "mean_rank": 31.1171875, "ideal_bytes": 30408704, "ideal_us": 15.715092506459948}
+==PROF== Disconnected from process 3765307
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-128-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-128-1-r128.csv
+==PROF== Connected to process 3765531 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_splitk", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 77, "tokens_per_active_adapter": 8.0, "batch_max_rank": 128, "mean_rank": 31.1171875, "ideal_bytes": 30408704, "ideal_us": 15.715092506459948}
+==PROF== Disconnected from process 3765531
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-128-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-128-1-r128.csv
+==PROF== Connected to process 3765755 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 2: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 3: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 4: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 5: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 6: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 7: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_bucketed", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["plan"], "active_adapters": 16, "distinct_pairs": 77, "tokens_per_active_adapter": 8.0, "batch_max_rank": 128, "mean_rank": 31.1171875, "ideal_bytes": 30408704, "ideal_us": 15.715092506459948}
+==PROF== Disconnected from process 3765755
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-128-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-128-1-r128.csv
+==PROF== Connected to process 3766322 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_widths", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 77, "tokens_per_active_adapter": 8.0, "batch_max_rank": 128, "mean_rank": 31.1171875, "ideal_bytes": 30408704, "ideal_us": 15.715092506459948}
+==PROF== Disconnected from process 3766322
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-128-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-128-1-r128.csv
+==PROF== Connected to process 3766547 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_ma_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_ma_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma_legacy", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 77, "tokens_per_active_adapter": 8.0, "batch_max_rank": 128, "mean_rank": 31.1171875, "ideal_bytes": 30408704, "ideal_us": 15.715092506459948}
+==PROF== Disconnected from process 3766547
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-128-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-128-1-r128.csv
+==PROF== Connected to process 3766771 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+Using default LoRA kernel configs
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_shrink_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_expand_kernel" - 2: 0%....50%....100% - 52 passes
+{"impl": "b3_multi", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["copies", "step"], "active_adapters": 16, "distinct_pairs": 77, "tokens_per_active_adapter": 8.0, "batch_max_rank": 128, "mean_rank": 31.1171875, "ideal_bytes": 30408704, "ideal_us": 15.715092506459948}
+==PROF== Disconnected from process 3766771
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-128-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-128-1-r128.csv
+==PROF== Connected to process 3767058 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_copies", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 16, "distinct_pairs": 77, "tokens_per_active_adapter": 8.0, "batch_max_rank": 128, "mean_rank": 31.1171875, "ideal_bytes": 30408704, "ideal_us": 15.715092506459948}
+==PROF== Disconnected from process 3767058
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-128-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-128-1-r128.csv
+==PROF== Connected to process 3767339 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_shared", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 128, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 16, "distinct_pairs": 77, "tokens_per_active_adapter": 8.0, "batch_max_rank": 128, "mean_rank": 31.1171875, "ideal_bytes": 30408704, "ideal_us": 15.715092506459948}
+==PROF== Disconnected from process 3767339
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-128-1-r128.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-128-1-r128.csv
+==PROF== Connected to process 3767620 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 256, "mean_rank": 69.90625, "ideal_bytes": 29622272, "ideal_us": 15.308667700258399}
+==PROF== Disconnected from process 3767620
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-32-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-32-1-r256.csv
+==PROF== Connected to process 3767844 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_splitk", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 256, "mean_rank": 69.90625, "ideal_bytes": 29622272, "ideal_us": 15.308667700258399}
+==PROF== Disconnected from process 3767844
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-32-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-32-1-r256.csv
+==PROF== Connected to process 3768070 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 2: 0%....50%....100% - 53 passes
+==PROF== Profiling "_splitk_expand_kernel" - 3: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 4: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 5: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 6: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 7: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 8: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 9: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_bucketed", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["plan"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 256, "mean_rank": 69.90625, "ideal_bytes": 29622272, "ideal_us": 15.308667700258399}
+==PROF== Disconnected from process 3768070
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-32-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-32-1-r256.csv
+==PROF== Connected to process 3768781 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_widths", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 256, "mean_rank": 69.90625, "ideal_bytes": 29622272, "ideal_us": 15.308667700258399}
+==PROF== Disconnected from process 3768781
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-32-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-32-1-r256.csv
+==PROF== Connected to process 3769006 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_ma_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_ma_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma_legacy", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 256, "mean_rank": 69.90625, "ideal_bytes": 29622272, "ideal_us": 15.308667700258399}
+==PROF== Disconnected from process 3769006
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-32-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-32-1-r256.csv
+==PROF== Connected to process 3769230 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+Using default LoRA kernel configs
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_shrink_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_expand_kernel" - 2: 0%....50%....100% - 52 passes
+{"impl": "b3_multi", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["copies", "step"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 256, "mean_rank": 69.90625, "ideal_bytes": 29622272, "ideal_us": 15.308667700258399}
+==PROF== Disconnected from process 3769230
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-32-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-32-1-r256.csv
+==PROF== Connected to process 3769513 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_copies", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 256, "mean_rank": 69.90625, "ideal_bytes": 29622272, "ideal_us": 15.308667700258399}
+==PROF== Disconnected from process 3769513
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-32-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-32-1-r256.csv
+==PROF== Connected to process 3769795 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_shared", "shape": "4096x4096", "num_adapters": 16, "requests": 32, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 11, "distinct_pairs": 28, "tokens_per_active_adapter": 2.909090909090909, "batch_max_rank": 256, "mean_rank": 69.90625, "ideal_bytes": 29622272, "ideal_us": 15.308667700258399}
+==PROF== Disconnected from process 3769795
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-32-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-32-1-r256.csv
+==PROF== Connected to process 3770076 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 80, "tokens_per_active_adapter": 8.0, "batch_max_rank": 256, "mean_rank": 53.9375, "ideal_bytes": 55574528, "ideal_us": 28.72068630490956}
+==PROF== Disconnected from process 3770076
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-128-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma-4096x4096-16-128-1-r256.csv
+==PROF== Connected to process 3770300 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_splitk", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 80, "tokens_per_active_adapter": 8.0, "batch_max_rank": 256, "mean_rank": 53.9375, "ideal_bytes": 55574528, "ideal_us": 28.72068630490956}
+==PROF== Disconnected from process 3770300
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-128-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_splitk-4096x4096-16-128-1-r256.csv
+==PROF== Connected to process 3770524 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 2: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 3: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 4: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 5: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 6: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 7: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_shrink_kernel" - 8: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 9: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_bucketed", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["plan"], "active_adapters": 16, "distinct_pairs": 80, "tokens_per_active_adapter": 8.0, "batch_max_rank": 256, "mean_rank": 53.9375, "ideal_bytes": 55574528, "ideal_us": 28.72068630490956}
+==PROF== Disconnected from process 3770524
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-128-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_bucketed-4096x4096-16-128-1-r256.csv
+==PROF== Connected to process 3771266 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_splitk_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_splitk_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf2_ma_widths", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 80, "tokens_per_active_adapter": 8.0, "batch_max_rank": 256, "mean_rank": 53.9375, "ideal_bytes": 55574528, "ideal_us": 28.72068630490956}
+==PROF== Disconnected from process 3771266
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-128-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf2_ma_widths-4096x4096-16-128-1-r256.csv
+==PROF== Connected to process 3771492 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "_ma_shrink_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_ma_expand_kernel" - 1: 0%....50%....100% - 52 passes
+{"impl": "rf1_ma_legacy", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["meta"], "active_adapters": 16, "distinct_pairs": 80, "tokens_per_active_adapter": 8.0, "batch_max_rank": 256, "mean_rank": 53.9375, "ideal_bytes": 55574528, "ideal_us": 28.72068630490956}
+==PROF== Disconnected from process 3771492
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-128-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/rf1_ma_legacy-4096x4096-16-128-1-r256.csv
+==PROF== Connected to process 3771716 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+Using default LoRA kernel configs
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_shrink_kernel" - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "_lora_expand_kernel" - 2: 0%....50%....100% - 52 passes
+{"impl": "b3_multi", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["copies", "step"], "active_adapters": 16, "distinct_pairs": 80, "tokens_per_active_adapter": 8.0, "batch_max_rank": 256, "mean_rank": 53.9375, "ideal_bytes": 55574528, "ideal_us": 28.72068630490956}
+==PROF== Disconnected from process 3771716
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-128-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b3_multi-4096x4096-16-128-1-r256.csv
+==PROF== Connected to process 3772000 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_copies", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 16, "distinct_pairs": 80, "tokens_per_active_adapter": 8.0, "batch_max_rank": 256, "mean_rank": 53.9375, "ideal_bytes": 55574528, "ideal_us": 28.72068630490956}
+==PROF== Disconnected from process 3772000
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-128-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_copies-4096x4096-16-128-1-r256.csv
+==PROF== Connected to process 3772281 (/storage/ice1/4/7/psunkad3/rankfuse/env/bin/python3.11)
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_shrink_k..." - 1: 0%....50%....100% - 52 passes
+==PROF== Profiling "bgmv_multi_lora_rank_expand_k..." - 2: 0%....50%....100% - 52 passes
+{"impl": "b4_multi_shared", "shape": "4096x4096", "num_adapters": 16, "requests": 128, "r_max": 256, "tokens_per_request": 1, "dist": "uniform", "popularity": "uniform", "pages": "shuffled", "prepared": ["pool", "entries", "v"], "active_adapters": 16, "distinct_pairs": 80, "tokens_per_active_adapter": 8.0, "batch_max_rank": 256, "mean_rank": 53.9375, "ideal_bytes": 55574528, "ideal_us": 28.72068630490956}
+==PROF== Disconnected from process 3772281
+==PROF== Report: /storage/ice1/4/7/psunkad3/rankfuse/wt/newmultiadapter/results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-128-1-r256.ncu-repz
+wrote results/a100_2026-11-27_multi_final/source/ncu/b4_multi_shared-4096x4096-16-128-1-r256.csv
+---------------------------------------
+Begin Slurm Epilog: Nov-27-2026 21:10:53
+Job ID:        7387342
+User ID:       psunkad3
+Account:       cse
+Job name:      rf-final
+Resources:     cpu=8,gres/gpu:a100=1,mem=96G,node=1
+Rsrc Used:     cput=02:25:36,vmem=0,walltime=00:18:12,mem=3299884K,energy_used=0
+Partition:     coc-gpu
+QOS:           coc-ice
+Nodes:         atl1-1-01-005-15-0
+---------------------------------------

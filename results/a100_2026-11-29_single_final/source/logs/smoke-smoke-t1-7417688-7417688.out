@@ -1,0 +1,532 @@
+Using default LoRA kernel configs
+48 workloads x 10 impls on NVIDIA A100-PCIE-40GB (roofline: A100-40GB, timing: graph, mode: add) -> results/a100_2026-11-29_single_final/source/smoke-smoke-t1-7417688.csv
+  rf1_fused            kv7         T=1     r_max=64   skew_low       13.1 us
+  rf2_ranges           kv7         T=1     r_max=64   skew_low       12.9 us
+  rf2_index            kv7         T=1     r_max=64   skew_low       15.0 us
+  rf2_segment          kv7         T=1     r_max=64   skew_low       14.1 us
+  rf2_bucketed_tuned   kv7         T=1     r_max=64   skew_low       13.7 us
+  b1_padded            kv7         T=1     r_max=64   skew_low       26.0 us
+  b3_vllm              kv7         T=1     r_max=64   skew_low       25.3 us
+  b4_slora_copies      kv7         T=1     r_max=64   skew_low       16.2 us
+  b4_slora_shared      kv7         T=1     r_max=64   skew_low       16.4 us
+  rf1_fused            kv7         T=1     r_max=64   skew_low       12.5 us
+  rf1_fused            gate_up7    T=1     r_max=64   skew_low       13.5 us
+  rf2_ranges           gate_up7    T=1     r_max=64   skew_low       13.5 us
+  rf2_index            gate_up7    T=1     r_max=64   skew_low       15.7 us
+  rf2_segment          gate_up7    T=1     r_max=64   skew_low       14.5 us
+  rf2_bucketed_tuned   gate_up7    T=1     r_max=64   skew_low        8.6 us
+  b1_padded            gate_up7    T=1     r_max=64   skew_low       16.0 us
+  b3_vllm              gate_up7    T=1     r_max=64   skew_low       29.6 us
+  b4_slora_copies      gate_up7    T=1     r_max=64   skew_low       10.9 us
+  b4_slora_shared      gate_up7    T=1     r_max=64   skew_low       13.3 us
+  rf1_fused            gate_up7    T=1     r_max=64   skew_low        7.9 us
+  rf1_fused            kv7         T=1     r_max=64   skew_low        7.5 us
+  rf2_ranges           kv7         T=1     r_max=64   skew_low        7.4 us
+  rf2_index            kv7         T=1     r_max=64   skew_low        8.7 us
+  rf2_segment          kv7         T=1     r_max=64   skew_low        8.3 us
+  rf2_bucketed_tuned   kv7         T=1     r_max=64   skew_low        7.9 us
+  b1_padded            kv7         T=1     r_max=64   skew_low       15.6 us
+  b3_vllm              kv7         T=1     r_max=64   skew_low       14.3 us
+  b4_slora_copies      kv7         T=1     r_max=64   skew_low        9.6 us
+  b4_slora_shared      kv7         T=1     r_max=64   skew_low       10.0 us
+  rf1_fused            kv7         T=1     r_max=64   skew_low        7.5 us
+  rf1_fused            gate_up7    T=1     r_max=64   skew_low        8.2 us
+  rf2_ranges           gate_up7    T=1     r_max=64   skew_low        8.1 us
+  rf2_index            gate_up7    T=1     r_max=64   skew_low        9.1 us
+  rf2_segment          gate_up7    T=1     r_max=64   skew_low        9.1 us
+  rf2_bucketed_tuned   gate_up7    T=1     r_max=64   skew_low        8.7 us
+  b1_padded            gate_up7    T=1     r_max=64   skew_low       15.8 us
+  b3_vllm              gate_up7    T=1     r_max=64   skew_low       29.4 us
+  b4_slora_copies      gate_up7    T=1     r_max=64   skew_low       10.9 us
+  b4_slora_shared      gate_up7    T=1     r_max=64   skew_low       13.0 us
+  rf1_fused            gate_up7    T=1     r_max=64   skew_low        8.0 us
+  rf1_fused            kv7         T=1     r_max=64   all_max         9.3 us
+  rf2_ranges           kv7         T=1     r_max=64   all_max         9.1 us
+  rf2_index            kv7         T=1     r_max=64   all_max        11.0 us
+  rf2_segment          kv7         T=1     r_max=64   all_max        17.5 us
+  rf2_bucketed_tuned   kv7         T=1     r_max=64   all_max        16.0 us
+  b1_padded            kv7         T=1     r_max=64   all_max        29.7 us
+  b3_vllm              kv7         T=1     r_max=64   all_max        24.9 us
+  b4_slora_copies      kv7         T=1     r_max=64   all_max        16.8 us
+  b4_slora_shared      kv7         T=1     r_max=64   all_max        17.2 us
+  rf1_fused            kv7         T=1     r_max=64   all_max        15.7 us
+  rf1_fused            gate_up7    T=1     r_max=64   all_max        17.8 us
+  rf2_ranges           gate_up7    T=1     r_max=64   all_max        11.6 us
+  rf2_index            gate_up7    T=1     r_max=64   all_max        13.2 us
+  rf2_segment          gate_up7    T=1     r_max=64   all_max        13.1 us
+  rf2_bucketed_tuned   gate_up7    T=1     r_max=64   all_max        11.8 us
+  b1_padded            gate_up7    T=1     r_max=64   all_max        22.6 us
+  b3_vllm              gate_up7    T=1     r_max=64   all_max        29.9 us
+  b4_slora_copies      gate_up7    T=1     r_max=64   all_max        13.3 us
+  b4_slora_shared      gate_up7    T=1     r_max=64   all_max        13.6 us
+  rf1_fused            gate_up7    T=1     r_max=64   all_max        11.8 us
+  rf1_fused            kv7         T=1     r_max=64   all_max         9.0 us
+  rf2_ranges           kv7         T=1     r_max=64   all_max         9.2 us
+  rf2_index            kv7         T=1     r_max=64   all_max        10.4 us
+  rf2_segment          kv7         T=1     r_max=64   all_max        10.5 us
+  rf2_bucketed_tuned   kv7         T=1     r_max=64   all_max         9.4 us
+  b1_padded            kv7         T=1     r_max=64   all_max        16.8 us
+  b3_vllm              kv7         T=1     r_max=64   all_max        14.0 us
+  b4_slora_copies      kv7         T=1     r_max=64   all_max        10.2 us
+  b4_slora_shared      kv7         T=1     r_max=64   all_max        10.1 us
+  rf1_fused            kv7         T=1     r_max=64   all_max         9.1 us
+  rf1_fused            gate_up7    T=1     r_max=64   all_max        11.5 us
+  rf2_ranges           gate_up7    T=1     r_max=64   all_max        11.5 us
+  rf2_index            gate_up7    T=1     r_max=64   all_max        13.2 us
+  rf2_segment          gate_up7    T=1     r_max=64   all_max        12.6 us
+  rf2_bucketed_tuned   gate_up7    T=1     r_max=64   all_max        11.8 us
+  b1_padded            gate_up7    T=1     r_max=64   all_max        22.2 us
+  b3_vllm              gate_up7    T=1     r_max=64   all_max        30.0 us
+  b4_slora_copies      gate_up7    T=1     r_max=64   all_max        13.2 us
+  b4_slora_shared      gate_up7    T=1     r_max=64   all_max        13.6 us
+  rf1_fused            gate_up7    T=1     r_max=64   all_max        11.7 us
+  rf1_fused            kv7         T=1     r_max=256  skew_low        7.3 us
+  rf2_ranges           kv7         T=1     r_max=256  skew_low        7.6 us
+  rf2_index            kv7         T=1     r_max=256  skew_low        8.5 us
+  rf2_segment          kv7         T=1     r_max=256  skew_low        7.9 us
+  rf2_bucketed_tuned   kv7         T=1     r_max=256  skew_low        7.9 us
+  b1_padded            kv7         T=1     r_max=256  skew_low       14.4 us
+  b3_vllm              kv7         T=1     r_max=256  skew_low       27.9 us
+  b4_slora_copies      kv7         T=1     r_max=256  skew_low       10.3 us
+  b4_slora_shared      kv7         T=1     r_max=256  skew_low       10.4 us
+  rf1_fused            kv7         T=1     r_max=256  skew_low        7.2 us
+  rf1_fused            gate_up7    T=1     r_max=256  skew_low        8.1 us
+  rf2_ranges           gate_up7    T=1     r_max=256  skew_low        8.1 us
+  rf2_index            gate_up7    T=1     r_max=256  skew_low        9.3 us
+  rf2_segment          gate_up7    T=1     r_max=256  skew_low        8.6 us
+  rf2_bucketed_tuned   gate_up7    T=1     r_max=256  skew_low        8.4 us
+  b1_padded            gate_up7    T=1     r_max=256  skew_low       15.6 us
+  b3_vllm              gate_up7    T=1     r_max=256  skew_low       67.6 us
+  b4_slora_copies      gate_up7    T=1     r_max=256  skew_low       16.0 us
+  b4_slora_shared      gate_up7    T=1     r_max=256  skew_low       23.1 us
+  rf1_fused            gate_up7    T=1     r_max=256  skew_low        8.0 us
+  rf1_fused            kv7         T=1     r_max=256  skew_low        7.8 us
+  rf2_ranges           kv7         T=1     r_max=256  skew_low        7.6 us
+  rf2_index            kv7         T=1     r_max=256  skew_low        9.1 us
+  rf2_segment          kv7         T=1     r_max=256  skew_low        8.4 us
+  rf2_bucketed_tuned   kv7         T=1     r_max=256  skew_low        8.2 us
+  b1_padded            kv7         T=1     r_max=256  skew_low       14.9 us
+  b3_vllm              kv7         T=1     r_max=256  skew_low       28.0 us
+  b4_slora_copies      kv7         T=1     r_max=256  skew_low       10.3 us
+  b4_slora_shared      kv7         T=1     r_max=256  skew_low       10.5 us
+  rf1_fused            kv7         T=1     r_max=256  skew_low        7.5 us
+  rf1_fused            gate_up7    T=1     r_max=256  skew_low        8.2 us
+  rf2_ranges           gate_up7    T=1     r_max=256  skew_low        8.0 us
+  rf2_index            gate_up7    T=1     r_max=256  skew_low        9.3 us
+  rf2_segment          gate_up7    T=1     r_max=256  skew_low        8.5 us
+  rf2_bucketed_tuned   gate_up7    T=1     r_max=256  skew_low        8.6 us
+  b1_padded            gate_up7    T=1     r_max=256  skew_low       15.5 us
+  b3_vllm              gate_up7    T=1     r_max=256  skew_low       64.3 us
+  b4_slora_copies      gate_up7    T=1     r_max=256  skew_low       16.4 us
+  b4_slora_shared      gate_up7    T=1     r_max=256  skew_low       23.0 us
+  rf1_fused            gate_up7    T=1     r_max=256  skew_low        8.0 us
+  rf1_fused            kv7         T=1     r_max=256  all_max        17.5 us
+  rf2_ranges           kv7         T=1     r_max=256  all_max        17.6 us
+  rf2_index            kv7         T=1     r_max=256  all_max        33.2 us
+  rf2_segment          kv7         T=1     r_max=256  all_max        32.3 us
+  rf2_bucketed_tuned   kv7         T=1     r_max=256  all_max        30.5 us
+  b1_padded            kv7         T=1     r_max=256  all_max        36.2 us
+  b3_vllm              kv7         T=1     r_max=256  all_max        49.6 us
+  b4_slora_copies      kv7         T=1     r_max=256  all_max        19.8 us
+  b4_slora_shared      kv7         T=1     r_max=256  all_max        19.9 us
+  rf1_fused            kv7         T=1     r_max=256  all_max        30.6 us
+  rf1_fused            gate_up7    T=1     r_max=256  all_max        37.9 us
+  rf2_ranges           gate_up7    T=1     r_max=256  all_max        25.1 us
+  rf2_index            gate_up7    T=1     r_max=256  all_max        26.9 us
+  rf2_segment          gate_up7    T=1     r_max=256  all_max        25.9 us
+  rf2_bucketed_tuned   gate_up7    T=1     r_max=256  all_max        25.6 us
+  b1_padded            gate_up7    T=1     r_max=256  all_max        32.9 us
+  b3_vllm              gate_up7    T=1     r_max=256  all_max        66.9 us
+  b4_slora_copies      gate_up7    T=1     r_max=256  all_max        25.2 us
+  b4_slora_shared      gate_up7    T=1     r_max=256  all_max        24.6 us
+  rf1_fused            gate_up7    T=1     r_max=256  all_max        25.5 us
+  rf1_fused            kv7         T=1     r_max=256  all_max        17.1 us
+  rf2_ranges           kv7         T=1     r_max=256  all_max        17.3 us
+  rf2_index            kv7         T=1     r_max=256  all_max        19.1 us
+  rf2_segment          kv7         T=1     r_max=256  all_max        18.5 us
+  rf2_bucketed_tuned   kv7         T=1     r_max=256  all_max        17.6 us
+  b1_padded            kv7         T=1     r_max=256  all_max        20.9 us
+  b3_vllm              kv7         T=1     r_max=256  all_max        28.1 us
+  b4_slora_copies      kv7         T=1     r_max=256  all_max        11.9 us
+  b4_slora_shared      kv7         T=1     r_max=256  all_max        11.7 us
+  rf1_fused            kv7         T=1     r_max=256  all_max        17.9 us
+  rf1_fused            gate_up7    T=1     r_max=256  all_max        25.2 us
+  rf2_ranges           gate_up7    T=1     r_max=256  all_max        25.3 us
+  rf2_index            gate_up7    T=1     r_max=256  all_max        27.3 us
+  rf2_segment          gate_up7    T=1     r_max=256  all_max        26.4 us
+  rf2_bucketed_tuned   gate_up7    T=1     r_max=256  all_max        25.4 us
+  b1_padded            gate_up7    T=1     r_max=256  all_max        33.0 us
+  b3_vllm              gate_up7    T=1     r_max=256  all_max        67.0 us
+  b4_slora_copies      gate_up7    T=1     r_max=256  all_max        24.7 us
+  b4_slora_shared      gate_up7    T=1     r_max=256  all_max        25.1 us
+  rf1_fused            gate_up7    T=1     r_max=256  all_max        25.3 us
+  rf1_fused            kv7         T=32    r_max=64   skew_low        9.2 us
+  rf2_ranges           kv7         T=32    r_max=64   skew_low        9.3 us
+  rf2_index            kv7         T=32    r_max=64   skew_low       11.2 us
+  rf2_segment          kv7         T=32    r_max=64   skew_low       10.4 us
+  rf2_bucketed_tuned   kv7         T=32    r_max=64   skew_low       10.1 us
+  b1_padded            kv7         T=32    r_max=64   skew_low       23.7 us
+  b3_vllm              kv7         T=32    r_max=64   skew_low       21.3 us
+  b4_slora_copies      kv7         T=32    r_max=64   skew_low       12.8 us
+  b4_slora_shared      kv7         T=32    r_max=64   skew_low       13.1 us
+  rf1_fused            kv7         T=32    r_max=64   skew_low        9.4 us
+  rf1_fused            gate_up7    T=32    r_max=64   skew_low       14.5 us
+  rf2_ranges           gate_up7    T=32    r_max=64   skew_low       14.8 us
+  rf2_index            gate_up7    T=32    r_max=64   skew_low       15.4 us
+  rf2_segment          gate_up7    T=32    r_max=64   skew_low       15.2 us
+  rf2_bucketed_tuned   gate_up7    T=32    r_max=64   skew_low       14.5 us
+  b1_padded            gate_up7    T=32    r_max=64   skew_low       28.3 us
+  b3_vllm              gate_up7    T=32    r_max=64   skew_low       57.8 us
+  b4_slora_copies      gate_up7    T=32    r_max=64   skew_low       62.2 us
+  b4_slora_shared      gate_up7    T=32    r_max=64   skew_low       61.0 us
+  rf1_fused            gate_up7    T=32    r_max=64   skew_low       14.6 us
+  rf1_fused            kv7         T=32    r_max=64   skew_low        9.4 us
+  rf2_ranges           kv7         T=32    r_max=64   skew_low        9.1 us
+  rf2_index            kv7         T=32    r_max=64   skew_low       11.2 us
+  rf2_segment          kv7         T=32    r_max=64   skew_low       10.8 us
+  rf2_bucketed_tuned   kv7         T=32    r_max=64   skew_low       10.0 us
+  b1_padded            kv7         T=32    r_max=64   skew_low       23.7 us
+  b3_vllm              kv7         T=32    r_max=64   skew_low       21.3 us
+  b4_slora_copies      kv7         T=32    r_max=64   skew_low       13.0 us
+  b4_slora_shared      kv7         T=32    r_max=64   skew_low       12.6 us
+  rf1_fused            kv7         T=32    r_max=64   skew_low        9.4 us
+  rf1_fused            gate_up7    T=32    r_max=64   skew_low       15.0 us
+  rf2_ranges           gate_up7    T=32    r_max=64   skew_low       16.4 us
+  rf2_index            gate_up7    T=32    r_max=64   skew_low       15.7 us
+  rf2_segment          gate_up7    T=32    r_max=64   skew_low       15.3 us
+  rf2_bucketed_tuned   gate_up7    T=32    r_max=64   skew_low       15.1 us
+  b1_padded            gate_up7    T=32    r_max=64   skew_low       28.6 us
+  b3_vllm              gate_up7    T=32    r_max=64   skew_low       67.7 us
+  b4_slora_copies      gate_up7    T=32    r_max=64   skew_low       62.7 us
+  b4_slora_shared      gate_up7    T=32    r_max=64   skew_low       61.4 us
+  rf1_fused            gate_up7    T=32    r_max=64   skew_low       15.1 us
+  rf1_fused            kv7         T=32    r_max=64   all_max         9.4 us
+  rf2_ranges           kv7         T=32    r_max=64   all_max         9.3 us
+  rf2_index            kv7         T=32    r_max=64   all_max        10.9 us
+  rf2_segment          kv7         T=32    r_max=64   all_max        10.8 us
+  rf2_bucketed_tuned   kv7         T=32    r_max=64   all_max        10.1 us
+  b1_padded            kv7         T=32    r_max=64   all_max        23.7 us
+  b3_vllm              kv7         T=32    r_max=64   all_max        18.9 us
+  b4_slora_copies      kv7         T=32    r_max=64   all_max        18.7 us
+  b4_slora_shared      kv7         T=32    r_max=64   all_max        18.6 us
+  rf1_fused            kv7         T=32    r_max=64   all_max         9.4 us
+  rf1_fused            gate_up7    T=32    r_max=64   all_max        15.3 us
+  rf2_ranges           gate_up7    T=32    r_max=64   all_max        15.0 us
+  rf2_index            gate_up7    T=32    r_max=64   all_max        16.8 us
+  rf2_segment          gate_up7    T=32    r_max=64   all_max        16.2 us
+  rf2_bucketed_tuned   gate_up7    T=32    r_max=64   all_max        15.8 us
+  b1_padded            gate_up7    T=32    r_max=64   all_max        28.5 us
+  b3_vllm              gate_up7    T=32    r_max=64   all_max        20.4 us
+  b4_slora_copies      gate_up7    T=32    r_max=64   all_max        66.4 us
+  b4_slora_shared      gate_up7    T=32    r_max=64   all_max        66.2 us
+  rf1_fused            gate_up7    T=32    r_max=64   all_max        15.2 us
+  rf1_fused            kv7         T=32    r_max=64   all_max         9.5 us
+  rf2_ranges           kv7         T=32    r_max=64   all_max         9.4 us
+  rf2_index            kv7         T=32    r_max=64   all_max        11.2 us
+  rf2_segment          kv7         T=32    r_max=64   all_max        11.0 us
+  rf2_bucketed_tuned   kv7         T=32    r_max=64   all_max         9.9 us
+  b1_padded            kv7         T=32    r_max=64   all_max        23.5 us
+  b3_vllm              kv7         T=32    r_max=64   all_max        18.8 us
+  b4_slora_copies      kv7         T=32    r_max=64   all_max        18.9 us
+  b4_slora_shared      kv7         T=32    r_max=64   all_max        18.9 us
+  rf1_fused            kv7         T=32    r_max=64   all_max         9.6 us
+  rf1_fused            gate_up7    T=32    r_max=64   all_max        15.1 us
+  rf2_ranges           gate_up7    T=32    r_max=64   all_max        15.0 us
+  rf2_index            gate_up7    T=32    r_max=64   all_max        17.1 us
+  rf2_segment          gate_up7    T=32    r_max=64   all_max        16.2 us
+  rf2_bucketed_tuned   gate_up7    T=32    r_max=64   all_max        15.5 us
+  b1_padded            gate_up7    T=32    r_max=64   all_max        28.2 us
+  b3_vllm              gate_up7    T=32    r_max=64   all_max        22.0 us
+  b4_slora_copies      gate_up7    T=32    r_max=64   all_max        66.2 us
+  b4_slora_shared      gate_up7    T=32    r_max=64   all_max        66.4 us
+  rf1_fused            gate_up7    T=32    r_max=64   all_max        15.2 us
+  rf1_fused            kv7         T=32    r_max=256  skew_low       19.6 us
+  rf2_ranges           kv7         T=32    r_max=256  skew_low       19.6 us
+  rf2_index            kv7         T=32    r_max=256  skew_low       21.9 us
+  rf2_segment          kv7         T=32    r_max=256  skew_low       35.0 us
+  rf2_bucketed_tuned   kv7         T=32    r_max=256  skew_low       31.5 us
+  b1_padded            kv7         T=32    r_max=256  skew_low       45.9 us
+  b3_vllm              kv7         T=32    r_max=256  skew_low      106.4 us
+  b4_slora_copies      kv7         T=32    r_max=256  skew_low       42.2 us
+  b4_slora_shared      kv7         T=32    r_max=256  skew_low       42.6 us
+  rf1_fused            kv7         T=32    r_max=256  skew_low       24.3 us
+  rf1_fused            gate_up7    T=32    r_max=256  skew_low       52.2 us
+  rf2_ranges           gate_up7    T=32    r_max=256  skew_low       52.2 us
+  rf2_index            gate_up7    T=32    r_max=256  skew_low       43.3 us
+  rf2_segment          gate_up7    T=32    r_max=256  skew_low       39.9 us
+  rf2_bucketed_tuned   gate_up7    T=32    r_max=256  skew_low       38.9 us
+  b1_padded            gate_up7    T=32    r_max=256  skew_low       45.5 us
+  b3_vllm              gate_up7    T=32    r_max=256  skew_low      158.9 us
+  b4_slora_copies      gate_up7    T=32    r_max=256  skew_low      221.8 us
+  b4_slora_shared      gate_up7    T=32    r_max=256  skew_low      221.2 us
+  rf1_fused            gate_up7    T=32    r_max=256  skew_low       41.4 us
+  rf1_fused            kv7         T=32    r_max=256  skew_low       19.6 us
+  rf2_ranges           kv7         T=32    r_max=256  skew_low       17.8 us
+  rf2_index            kv7         T=32    r_max=256  skew_low       22.2 us
+  rf2_segment          kv7         T=32    r_max=256  skew_low       20.1 us
+  rf2_bucketed_tuned   kv7         T=32    r_max=256  skew_low       18.0 us
+  b1_padded            kv7         T=32    r_max=256  skew_low       26.2 us
+  b3_vllm              kv7         T=32    r_max=256  skew_low       58.6 us
+  b4_slora_copies      kv7         T=32    r_max=256  skew_low       24.8 us
+  b4_slora_shared      kv7         T=32    r_max=256  skew_low       25.1 us
+  rf1_fused            kv7         T=32    r_max=256  skew_low       20.0 us
+  rf1_fused            gate_up7    T=32    r_max=256  skew_low       41.4 us
+  rf2_ranges           gate_up7    T=32    r_max=256  skew_low       29.9 us
+  rf2_index            gate_up7    T=32    r_max=256  skew_low       36.7 us
+  rf2_segment          gate_up7    T=32    r_max=256  skew_low       34.2 us
+  rf2_bucketed_tuned   gate_up7    T=32    r_max=256  skew_low       32.1 us
+  b1_padded            gate_up7    T=32    r_max=256  skew_low       38.8 us
+  b3_vllm              gate_up7    T=32    r_max=256  skew_low      158.9 us
+  b4_slora_copies      gate_up7    T=32    r_max=256  skew_low      221.9 us
+  b4_slora_shared      gate_up7    T=32    r_max=256  skew_low      220.9 us
+  rf1_fused            gate_up7    T=32    r_max=256  skew_low       41.2 us
+  rf1_fused            kv7         T=32    r_max=256  all_max        19.5 us
+  rf2_ranges           kv7         T=32    r_max=256  all_max        19.5 us
+  rf2_index            kv7         T=32    r_max=256  all_max        22.2 us
+  rf2_segment          kv7         T=32    r_max=256  all_max        20.1 us
+  rf2_bucketed_tuned   kv7         T=32    r_max=256  all_max        20.1 us
+  b1_padded            kv7         T=32    r_max=256  all_max        26.3 us
+  b3_vllm              kv7         T=32    r_max=256  all_max        36.0 us
+  b4_slora_copies      kv7         T=32    r_max=256  all_max        48.5 us
+  b4_slora_shared      kv7         T=32    r_max=256  all_max        48.1 us
+  rf1_fused            kv7         T=32    r_max=256  all_max        19.7 us
+  rf1_fused            gate_up7    T=32    r_max=256  all_max        41.2 us
+  rf2_ranges           gate_up7    T=32    r_max=256  all_max        40.9 us
+  rf2_index            gate_up7    T=32    r_max=256  all_max        46.9 us
+  rf2_segment          gate_up7    T=32    r_max=256  all_max        42.0 us
+  rf2_bucketed_tuned   gate_up7    T=32    r_max=256  all_max        43.4 us
+  b1_padded            gate_up7    T=32    r_max=256  all_max        38.5 us
+  b3_vllm              gate_up7    T=32    r_max=256  all_max        42.6 us
+  b4_slora_copies      gate_up7    T=32    r_max=256  all_max       243.7 us
+  b4_slora_shared      gate_up7    T=32    r_max=256  all_max       244.5 us
+  rf1_fused            gate_up7    T=32    r_max=256  all_max        41.0 us
+  rf1_fused            kv7         T=32    r_max=256  all_max        19.6 us
+  rf2_ranges           kv7         T=32    r_max=256  all_max        19.5 us
+  rf2_index            kv7         T=32    r_max=256  all_max        22.0 us
+  rf2_segment          kv7         T=32    r_max=256  all_max        19.8 us
+  rf2_bucketed_tuned   kv7         T=32    r_max=256  all_max        20.1 us
+  b1_padded            kv7         T=32    r_max=256  all_max        25.7 us
+  b3_vllm              kv7         T=32    r_max=256  all_max        36.0 us
+  b4_slora_copies      kv7         T=32    r_max=256  all_max        48.9 us
+  b4_slora_shared      kv7         T=32    r_max=256  all_max        48.4 us
+  rf1_fused            kv7         T=32    r_max=256  all_max        19.9 us
+  rf1_fused            gate_up7    T=32    r_max=256  all_max        41.0 us
+  rf2_ranges           gate_up7    T=32    r_max=256  all_max        41.1 us
+  rf2_index            gate_up7    T=32    r_max=256  all_max        46.4 us
+  rf2_segment          gate_up7    T=32    r_max=256  all_max        42.1 us
+  rf2_bucketed_tuned   gate_up7    T=32    r_max=256  all_max        43.7 us
+  b1_padded            gate_up7    T=32    r_max=256  all_max        38.7 us
+  b3_vllm              gate_up7    T=32    r_max=256  all_max        42.3 us
+  b4_slora_copies      gate_up7    T=32    r_max=256  all_max       246.2 us
+  b4_slora_shared      gate_up7    T=32    r_max=256  all_max       246.4 us
+  rf1_fused            gate_up7    T=32    r_max=256  all_max        40.8 us
+  rf1_fused            kv7         T=2048  r_max=64   skew_low       25.4 us
+  rf2_ranges           kv7         T=2048  r_max=64   skew_low       25.5 us
+  rf2_index            kv7         T=2048  r_max=64   skew_low       27.1 us
+  rf2_segment          kv7         T=2048  r_max=64   skew_low       26.7 us
+  rf2_bucketed_tuned   kv7         T=2048  r_max=64   skew_low       34.8 us
+  b1_padded            kv7         T=2048  r_max=64   skew_low       67.9 us
+  b3_vllm              kv7         T=2048  r_max=64   skew_low       98.1 us
+  b4_slora_copies      kv7         T=2048  r_max=64   skew_low      331.0 us
+  b4_slora_shared      kv7         T=2048  r_max=64   skew_low      330.3 us
+  rf1_fused            kv7         T=2048  r_max=64   skew_low       33.8 us
+  rf1_fused            gate_up7    T=2048  r_max=64   skew_low      150.3 us
+  rf2_ranges           gate_up7    T=2048  r_max=64   skew_low      151.2 us
+  rf2_index            gate_up7    T=2048  r_max=64   skew_low      169.6 us
+  rf2_segment          gate_up7    T=2048  r_max=64   skew_low      139.9 us
+  rf2_bucketed_tuned   gate_up7    T=2048  r_max=64   skew_low      143.8 us
+  b1_padded            gate_up7    T=2048  r_max=64   skew_low      269.9 us
+  b3_vllm              gate_up7    T=2048  r_max=64   skew_low      206.1 us
+  b4_slora_copies      gate_up7    T=2048  r_max=64   skew_low     3095.4 us
+  b4_slora_shared      gate_up7    T=2048  r_max=64   skew_low     3155.4 us
+  rf1_fused            gate_up7    T=2048  r_max=64   skew_low      136.8 us
+  rf1_fused            kv7         T=2048  r_max=64   skew_low       25.4 us
+  rf2_ranges           kv7         T=2048  r_max=64   skew_low       25.5 us
+  rf2_index            kv7         T=2048  r_max=64   skew_low       27.1 us
+  rf2_segment          kv7         T=2048  r_max=64   skew_low       26.7 us
+  rf2_bucketed_tuned   kv7         T=2048  r_max=64   skew_low       26.2 us
+  b1_padded            kv7         T=2048  r_max=64   skew_low       44.2 us
+  b3_vllm              kv7         T=2048  r_max=64   skew_low       58.3 us
+  b4_slora_copies      kv7         T=2048  r_max=64   skew_low      192.9 us
+  b4_slora_shared      kv7         T=2048  r_max=64   skew_low      193.0 us
+  rf1_fused            kv7         T=2048  r_max=64   skew_low       25.4 us
+  rf1_fused            gate_up7    T=2048  r_max=64   skew_low      136.3 us
+  rf2_ranges           gate_up7    T=2048  r_max=64   skew_low      136.2 us
+  rf2_index            gate_up7    T=2048  r_max=64   skew_low      139.2 us
+  rf2_segment          gate_up7    T=2048  r_max=64   skew_low      139.4 us
+  rf2_bucketed_tuned   gate_up7    T=2048  r_max=64   skew_low      144.0 us
+  b1_padded            gate_up7    T=2048  r_max=64   skew_low      270.6 us
+  b3_vllm              gate_up7    T=2048  r_max=64   skew_low      207.9 us
+  b4_slora_copies      gate_up7    T=2048  r_max=64   skew_low     3084.6 us
+  b4_slora_shared      gate_up7    T=2048  r_max=64   skew_low     3182.9 us
+  rf1_fused            gate_up7    T=2048  r_max=64   skew_low      137.0 us
+  rf1_fused            kv7         T=2048  r_max=64   all_max        28.3 us
+  rf2_ranges           kv7         T=2048  r_max=64   all_max        28.0 us
+  rf2_index            kv7         T=2048  r_max=64   all_max        30.6 us
+  rf2_segment          kv7         T=2048  r_max=64   all_max        29.3 us
+  rf2_bucketed_tuned   kv7         T=2048  r_max=64   all_max        28.6 us
+  b1_padded            kv7         T=2048  r_max=64   all_max        46.3 us
+  b3_vllm              kv7         T=2048  r_max=64   all_max        55.2 us
+  b4_slora_copies      kv7         T=2048  r_max=64   all_max       535.8 us
+  b4_slora_shared      kv7         T=2048  r_max=64   all_max       540.9 us
+  rf1_fused            kv7         T=2048  r_max=64   all_max        28.1 us
+  rf1_fused            gate_up7    T=2048  r_max=64   all_max       142.7 us
+  rf2_ranges           gate_up7    T=2048  r_max=64   all_max       143.5 us
+  rf2_index            gate_up7    T=2048  r_max=64   all_max       150.7 us
+  rf2_segment          gate_up7    T=2048  r_max=64   all_max       150.6 us
+  rf2_bucketed_tuned   gate_up7    T=2048  r_max=64   all_max       143.6 us
+  b1_padded            gate_up7    T=2048  r_max=64   all_max       292.8 us
+  b3_vllm              gate_up7    T=2048  r_max=64   all_max       211.3 us
+  b4_slora_copies      gate_up7    T=2048  r_max=64   all_max      3601.6 us
+  b4_slora_shared      gate_up7    T=2048  r_max=64   all_max      3604.6 us
+  rf1_fused            gate_up7    T=2048  r_max=64   all_max       143.0 us
+  rf1_fused            kv7         T=2048  r_max=64   all_max        28.1 us
+  rf2_ranges           kv7         T=2048  r_max=64   all_max        27.9 us
+  rf2_index            kv7         T=2048  r_max=64   all_max        30.0 us
+  rf2_segment          kv7         T=2048  r_max=64   all_max        29.8 us
+  rf2_bucketed_tuned   kv7         T=2048  r_max=64   all_max        28.7 us
+  b1_padded            kv7         T=2048  r_max=64   all_max        46.0 us
+  b3_vllm              kv7         T=2048  r_max=64   all_max        55.4 us
+  b4_slora_copies      kv7         T=2048  r_max=64   all_max       538.4 us
+  b4_slora_shared      kv7         T=2048  r_max=64   all_max       550.1 us
+  rf1_fused            kv7         T=2048  r_max=64   all_max        28.0 us
+  rf1_fused            gate_up7    T=2048  r_max=64   all_max       142.7 us
+  rf2_ranges           gate_up7    T=2048  r_max=64   all_max       141.9 us
+  rf2_index            gate_up7    T=2048  r_max=64   all_max       150.6 us
+  rf2_segment          gate_up7    T=2048  r_max=64   all_max       149.6 us
+  rf2_bucketed_tuned   gate_up7    T=2048  r_max=64   all_max       143.1 us
+  b1_padded            gate_up7    T=2048  r_max=64   all_max       292.9 us
+  b3_vllm              gate_up7    T=2048  r_max=64   all_max       211.4 us
+  b4_slora_copies      gate_up7    T=2048  r_max=64   all_max      3603.9 us
+  b4_slora_shared      gate_up7    T=2048  r_max=64   all_max      3623.4 us
+  rf1_fused            gate_up7    T=2048  r_max=64   all_max       142.8 us
+  rf1_fused            kv7         T=2048  r_max=256  skew_low       25.4 us
+  rf2_ranges           kv7         T=2048  r_max=256  skew_low       25.5 us
+  rf2_index            kv7         T=2048  r_max=256  skew_low       26.9 us
+  rf2_segment          kv7         T=2048  r_max=256  skew_low       26.5 us
+  rf2_bucketed_tuned   kv7         T=2048  r_max=256  skew_low       26.0 us
+  b1_padded            kv7         T=2048  r_max=256  skew_low       43.6 us
+  b3_vllm              kv7         T=2048  r_max=256  skew_low      187.8 us
+  b4_slora_copies      kv7         T=2048  r_max=256  skew_low      724.0 us
+  b4_slora_shared      kv7         T=2048  r_max=256  skew_low      761.1 us
+  rf1_fused            kv7         T=2048  r_max=256  skew_low       25.2 us
+  rf1_fused            gate_up7    T=2048  r_max=256  skew_low      136.2 us
+  rf2_ranges           gate_up7    T=2048  r_max=256  skew_low      136.9 us
+  rf2_index            gate_up7    T=2048  r_max=256  skew_low      139.8 us
+  rf2_segment          gate_up7    T=2048  r_max=256  skew_low      138.8 us
+  rf2_bucketed_tuned   gate_up7    T=2048  r_max=256  skew_low      144.4 us
+  b1_padded            gate_up7    T=2048  r_max=256  skew_low      272.8 us
+  b3_vllm              gate_up7    T=2048  r_max=256  skew_low      440.1 us
+  b4_slora_copies      gate_up7    T=2048  r_max=256  skew_low    12557.1 us
+  b4_slora_shared      gate_up7    T=2048  r_max=256  skew_low    13187.5 us
+  rf1_fused            gate_up7    T=2048  r_max=256  skew_low      136.9 us
+  rf1_fused            kv7         T=2048  r_max=256  skew_low       25.5 us
+  rf2_ranges           kv7         T=2048  r_max=256  skew_low       25.5 us
+  rf2_index            kv7         T=2048  r_max=256  skew_low       26.8 us
+  rf2_segment          kv7         T=2048  r_max=256  skew_low       26.7 us
+  rf2_bucketed_tuned   kv7         T=2048  r_max=256  skew_low       26.6 us
+  b1_padded            kv7         T=2048  r_max=256  skew_low       43.9 us
+  b3_vllm              kv7         T=2048  r_max=256  skew_low      185.0 us
+  b4_slora_copies      kv7         T=2048  r_max=256  skew_low      718.0 us
+  b4_slora_shared      kv7         T=2048  r_max=256  skew_low      759.8 us
+  rf1_fused            kv7         T=2048  r_max=256  skew_low       25.9 us
+  rf1_fused            gate_up7    T=2048  r_max=256  skew_low      136.3 us
+  rf2_ranges           gate_up7    T=2048  r_max=256  skew_low      136.5 us
+  rf2_index            gate_up7    T=2048  r_max=256  skew_low      140.0 us
+  rf2_segment          gate_up7    T=2048  r_max=256  skew_low      138.8 us
+  rf2_bucketed_tuned   gate_up7    T=2048  r_max=256  skew_low      144.3 us
+  b1_padded            gate_up7    T=2048  r_max=256  skew_low      272.1 us
+  b3_vllm              gate_up7    T=2048  r_max=256  skew_low      439.1 us
+  b4_slora_copies      gate_up7    T=2048  r_max=256  skew_low    12552.6 us
+  b4_slora_shared      gate_up7    T=2048  r_max=256  skew_low    13180.9 us
+  rf1_fused            gate_up7    T=2048  r_max=256  skew_low      137.5 us
+  rf1_fused            kv7         T=2048  r_max=256  all_max        89.2 us
+  rf2_ranges           kv7         T=2048  r_max=256  all_max        88.9 us
+  rf2_index            kv7         T=2048  r_max=256  all_max        96.6 us
+  rf2_segment          kv7         T=2048  r_max=256  all_max        95.6 us
+  rf2_bucketed_tuned   kv7         T=2048  r_max=256  all_max        93.0 us
+  b1_padded            kv7         T=2048  r_max=256  all_max        58.0 us
+  b3_vllm              kv7         T=2048  r_max=256  all_max       181.4 us
+  b4_slora_copies      kv7         T=2048  r_max=256  all_max      2536.7 us
+  b4_slora_shared      kv7         T=2048  r_max=256  all_max      2534.4 us
+  rf1_fused            kv7         T=2048  r_max=256  all_max        90.8 us
+  rf1_fused            gate_up7    T=2048  r_max=256  all_max       665.6 us
+  rf2_ranges           gate_up7    T=2048  r_max=256  all_max       695.6 us
+  rf2_index            gate_up7    T=2048  r_max=256  all_max       853.3 us
+  rf2_segment          gate_up7    T=2048  r_max=256  all_max       810.0 us
+  rf2_bucketed_tuned   gate_up7    T=2048  r_max=256  all_max       720.9 us
+  b1_padded            gate_up7    T=2048  r_max=256  all_max       344.2 us
+  b3_vllm              gate_up7    T=2048  r_max=256  all_max       440.3 us
+  b4_slora_copies      gate_up7    T=2048  r_max=256  all_max     15552.2 us
+  b4_slora_shared      gate_up7    T=2048  r_max=256  all_max     15381.9 us
+  rf1_fused            gate_up7    T=2048  r_max=256  all_max       697.3 us
+  rf1_fused            kv7         T=2048  r_max=256  all_max        92.1 us
+  rf2_ranges           kv7         T=2048  r_max=256  all_max        90.5 us
+  rf2_index            kv7         T=2048  r_max=256  all_max        97.5 us
+  rf2_segment          kv7         T=2048  r_max=256  all_max        96.9 us
+  rf2_bucketed_tuned   kv7         T=2048  r_max=256  all_max        94.1 us
+  b1_padded            kv7         T=2048  r_max=256  all_max        58.3 us
+  b3_vllm              kv7         T=2048  r_max=256  all_max       180.5 us
+  b4_slora_copies      kv7         T=2048  r_max=256  all_max      2531.7 us
+  b4_slora_shared      kv7         T=2048  r_max=256  all_max      2548.2 us
+  rf1_fused            kv7         T=2048  r_max=256  all_max        93.3 us
+  rf1_fused            gate_up7    T=2048  r_max=256  all_max       657.7 us
+  rf2_ranges           gate_up7    T=2048  r_max=256  all_max       697.7 us
+  rf2_index            gate_up7    T=2048  r_max=256  all_max       863.4 us
+  rf2_segment          gate_up7    T=2048  r_max=256  all_max       805.5 us
+  rf2_bucketed_tuned   gate_up7    T=2048  r_max=256  all_max       723.7 us
+  b1_padded            gate_up7    T=2048  r_max=256  all_max       343.4 us
+  b3_vllm              gate_up7    T=2048  r_max=256  all_max       441.2 us
+  b4_slora_copies      gate_up7    T=2048  r_max=256  all_max     15469.9 us
+  b4_slora_shared      gate_up7    T=2048  r_max=256  all_max     15487.8 us
+  rf1_fused            gate_up7    T=2048  r_max=256  all_max       687.8 us
+prepare cost (single) -> results/a100_2026-11-29_single_final/source/smoke-smoke-t1-7417688-prepare.csv
+  prepare-cost decode D=1 r64 random s0 T=1: sorted path 91 us host
+  prepare-cost decode D=1 r64 random s0 T=1: sorted path 90 us host
+  prepare-cost decode D=1 r64 sorted s0 T=1: sorted path 90 us host
+  prepare-cost decode D=1 r64 sorted s0 T=1: sorted path 90 us host
+  prepare-cost decode D=1 r64 random s0 T=1: sorted path 90 us host
+  prepare-cost decode D=1 r64 random s0 T=1: sorted path 90 us host
+  prepare-cost decode D=1 r64 sorted s0 T=1: sorted path 90 us host
+  prepare-cost decode D=1 r64 sorted s0 T=1: sorted path 91 us host
+  prepare-cost decode D=1 r256 random s0 T=1: sorted path 89 us host
+  prepare-cost decode D=1 r256 random s0 T=1: sorted path 89 us host
+  prepare-cost decode D=1 r256 sorted s0 T=1: sorted path 90 us host
+  prepare-cost decode D=1 r256 sorted s0 T=1: sorted path 90 us host
+  prepare-cost decode D=1 r256 random s0 T=1: sorted path 90 us host
+  prepare-cost decode D=1 r256 random s0 T=1: sorted path 89 us host
+  prepare-cost decode D=1 r256 sorted s0 T=1: sorted path 89 us host
+  prepare-cost decode D=1 r256 sorted s0 T=1: sorted path 90 us host
+  prepare-cost decode D=32 r64 random s0 T=32: sorted path 105 us host
+  prepare-cost decode D=32 r64 random s0 T=32: sorted path 106 us host
+  prepare-cost decode D=32 r64 sorted s0 T=32: sorted path 106 us host
+  prepare-cost decode D=32 r64 sorted s0 T=32: sorted path 105 us host
+  prepare-cost decode D=32 r64 random s0 T=32: sorted path 92 us host
+  prepare-cost decode D=32 r64 random s0 T=32: sorted path 92 us host
+  prepare-cost decode D=32 r64 sorted s0 T=32: sorted path 93 us host
+  prepare-cost decode D=32 r64 sorted s0 T=32: sorted path 93 us host
+  prepare-cost decode D=32 r256 random s0 T=32: sorted path 109 us host
+  prepare-cost decode D=32 r256 random s0 T=32: sorted path 109 us host
+  prepare-cost decode D=32 r256 sorted s0 T=32: sorted path 110 us host
+  prepare-cost decode D=32 r256 sorted s0 T=32: sorted path 110 us host
+  prepare-cost decode D=32 r256 random s0 T=32: sorted path 92 us host
+  prepare-cost decode D=32 r256 random s0 T=32: sorted path 92 us host
+  prepare-cost decode D=32 r256 sorted s0 T=32: sorted path 92 us host
+  prepare-cost decode D=32 r256 sorted s0 T=32: sorted path 92 us host
+  prepare-cost decode D=16 r64 random s0 T=2048: sorted path 109 us host
+  prepare-cost decode D=16 r64 random s0 T=2048: sorted path 110 us host
+  prepare-cost decode D=16 r64 sorted s0 T=2048: sorted path 110 us host
+  prepare-cost decode D=16 r64 sorted s0 T=2048: sorted path 109 us host
+  prepare-cost decode D=16 r64 random s0 T=2048: sorted path 110 us host
+  prepare-cost decode D=16 r64 random s0 T=2048: sorted path 109 us host
+  prepare-cost decode D=16 r64 sorted s0 T=2048: sorted path 109 us host
+  prepare-cost decode D=16 r64 sorted s0 T=2048: sorted path 110 us host
+  prepare-cost decode D=16 r256 random s0 T=2048: sorted path 110 us host
+  prepare-cost decode D=16 r256 random s0 T=2048: sorted path 109 us host
+  prepare-cost decode D=16 r256 sorted s0 T=2048: sorted path 109 us host
+  prepare-cost decode D=16 r256 sorted s0 T=2048: sorted path 110 us host
+  prepare-cost decode D=16 r256 random s0 T=2048: sorted path 111 us host
+  prepare-cost decode D=16 r256 random s0 T=2048: sorted path 109 us host
+  prepare-cost decode D=16 r256 sorted s0 T=2048: sorted path 111 us host
+  prepare-cost decode D=16 r256 sorted s0 T=2048: sorted path 109 us host
+wrote 672 rows -> results/a100_2026-11-29_single_final/source/smoke-smoke-t1-7417688-prepare.csv

@@ -1,0 +1,60 @@
+{
+ "ok": true,
+ "checked_calls": 472,
+ "stats": {
+  "qkv_proj/low": {
+   "max_rel": 0.005071868158915721,
+   "calls": 80,
+   "tokens": 6602,
+   "zero_rows_max": 0.0
+  },
+  "qkv_proj/full": {
+   "max_rel": 0.0046310490068441085,
+   "calls": 96,
+   "tokens": 7546,
+   "zero_rows_max": 0.0
+  },
+  "o_proj/low": {
+   "max_rel": 0.004717801773741867,
+   "calls": 80,
+   "tokens": 6602,
+   "zero_rows_max": 0.0
+  },
+  "o_proj/full": {
+   "max_rel": 0.004689994932120602,
+   "calls": 96,
+   "tokens": 7546,
+   "zero_rows_max": 0.0
+  },
+  "gate_up_proj/low": {
+   "max_rel": 0.004452531769317422,
+   "calls": 80,
+   "tokens": 6602,
+   "zero_rows_max": 0.0
+  },
+  "gate_up_proj/full": {
+   "max_rel": 0.004697901826871408,
+   "calls": 96,
+   "tokens": 7546,
+   "zero_rows_max": 0.0
+  },
+  "down_proj/low": {
+   "max_rel": 0.004771650971415311,
+   "calls": 80,
+   "tokens": 6602,
+   "zero_rows_max": 0.0
+  },
+  "down_proj/full": {
+   "max_rel": 0.004141667854910005,
+   "calls": 96,
+   "tokens": 7546,
+   "zero_rows_max": 0.0
+  }
+ },
+ "paged": true,
+ "pager": {
+  "frames": 20,
+  "loads": 306,
+  "evictions": 286
+ }
+}

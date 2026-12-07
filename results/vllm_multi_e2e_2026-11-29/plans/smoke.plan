@@ -1,0 +1,4 @@
+# smoke: every system starts and serves; short points
+q05 64 16 'base stock-tier stock-full rf1 rf2 paged-fit paged-small' 'zipf1_uniform' '16 inf' --max-duration 15 --min-requests 100 --max-requests 300 --warmup 32
+q05 256 256 'stock-tier paged-small' 'zipf1_skewlow' '16' --max-duration 15 --min-requests 100 --max-requests 300 --warmup 32
+q7 128 16 'rf1 paged-small' 'zipf1_uniform' '4' --max-duration 15 --min-requests 60 --max-requests 200 --warmup 16

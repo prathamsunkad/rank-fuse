@@ -1,0 +1,31 @@
+# Standard multi-LoRA (fixed rank per adapter), part 2: fixed rank 128 and S-LoRA-style mixed per-adapter ranks.
+name: standard-fixed128-mixed
+rank_cfgs: [fixed_128, mixed_8_16_32_64, mixed_8_16_32_64_128]
+impls: [rf1_ma, rf2_ma_splitk, b1_multi, b3_multi, b4_multi_copies, b4_multi_shared]
+warmup: 10
+reps: 7
+graph_replays: 20
+flush_l2: true
+pool_adapters: 256
+pages: shuffled
+dtype: fp16
+seeds: [0, 1, 2]
+dists: [distinct, uniform, skewed, identical]
+shapes:            # projection: [h_in, h_out], as multi_a100_r*.yaml
+  4096x4096: [4096, 4096]
+  q_o: [896, 896]
+  k_v: [896, 128]
+  gate_up: [896, 4864]
+  down: [4864, 896]
+  q7_o: [3584, 3584]
+  kv7: [3584, 512]
+  gate_up7: [3584, 18944]
+  down7: [18944, 3584]
+tokens:            # label: [num_requests, tokens_per_request], as multi_a100_r*.yaml
+  decode-1: [1, 1]
+  decode-8: [8, 1]
+  decode-32: [32, 1]
+  decode-128: [128, 1]
+  decode-256: [256, 1]
+  prefill-2048: [16, 128]
+  prefill-8192: [32, 256]

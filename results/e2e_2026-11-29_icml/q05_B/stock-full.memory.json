@@ -1,0 +1,31 @@
+{
+ "model_load_gib": 1.2,
+ "kv_avail_gib": 116.4,
+ "kv_tokens": 10170992,
+ "max_concurrency": 2483.15,
+ "graph_capture_gib": 0.18,
+ "rankfuse_frontend": false,
+ "rankfuse_plugin": false,
+ "rankfuse_rank_skip": null,
+ "rankfuse_modules": null,
+ "startup_s": 172.20551800727844,
+ "system": "stock-full",
+ "engine_args": "--max-model-len 4096 --max-num-seqs 256 --gpu-memory-utilization 0.85 --seed 0 --no-enable-prefix-caching",
+ "server_args": [
+  "--enable-lora",
+  "--max-lora-rank",
+  "256",
+  "--max-loras",
+  "1",
+  "--lora-modules",
+  "matryoshka-0=/storage/ice1/4/7/psunkad3/rankfuse/adapters/synthetic_r256/qwen2.5-0.5b/matryoshka-0"
+ ],
+ "env": {
+  "RANKFUSE_VLLM": "0"
+ },
+ "rank_check": {
+  "noise": 0.0236275221172132,
+  "adapter_vs_base": 0.2423813041887785,
+  "ok": true
+ }
+}

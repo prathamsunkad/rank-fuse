@@ -209,11 +209,13 @@ def main(argv=None):
                 raise SystemExit(f"{a.system}: per-request rank has no effect over HTTP")
         if a.check_only:
             return
-        for tr in a.trace:
+        for k, tr in enumerate(a.trace):
             tag = f"{a.system}__{Path(tr).stem}"
+            extra = a.client_args.split()
+            if k > 0 and "--warmup-grid" in extra:   # the grid warms the SERVER: once is enough
+                extra.remove("--warmup-grid")
             cargs = ["--base-url", base_url, "--trace", tr, "--rank-mode", spec["rank_mode"],
-                     "--rates", *[str(r) for r in a.rates], "--out", str(out), "--tag", tag,
-                     *a.client_args.split()]
+                     "--rates", *[str(r) for r in a.rates], "--out", str(out), "--tag", tag, *extra]
             C.main(cargs)
     finally:
         stop_server(proc)

@@ -1,0 +1,28 @@
+# ICML single-adapter sweep on the final kernels: Qwen2.5-7B and Llama-3.1-8B projections, decode and
+# prefill batches, r_max 128, with B1, B3 (vLLM 0.32 ops) and B4 (S-LoRA bgmv). Run with bench/run_mixed_sweep.py
+# (enables B4 at widths 128/256). rf1_fused is listed twice (impl_pass 0/1) for run-to-run noise.
+name: single_shapes_r128
+impls: [rf1_fused, rf2_ranges, rf2_index, rf2_segment, rf2_bucketed_tuned, b1_padded, b3_vllm, b4_slora_copies, b4_slora_shared, rf1_fused]
+timing: graph
+mode: add
+warmup: 10
+reps: 30
+graph_replays: 20
+flush_l2: true
+shapes:
+  q7_o: [3584, 3584]
+  kv7: [3584, 512]
+  gate_up7: [3584, 18944]
+  down7: [18944, 3584]
+  l8_q_o: [4096, 4096]
+  l8_k_v: [4096, 1024]
+  l8_gate_up: [4096, 14336]
+  l8_down: [14336, 4096]
+batches: [[1, 1], [8, 1], [32, 1], [128, 1], [256, 1], [16, 128], [32, 256]]
+grid:
+  r_max: 128
+  tiers: pow2
+  dist: [uniform, skew_low, all_max, low_frac_90]
+  request_order: [random, sorted]
+  dtype: fp16
+  seed: [0, 1, 2]

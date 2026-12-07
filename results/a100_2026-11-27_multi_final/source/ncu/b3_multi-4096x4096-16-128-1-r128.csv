@@ -1,0 +1,5 @@
+"ID","Process ID","Process Name","Host Name","Kernel Name","Context","Stream","Block Size","Grid Size","Device","CC","dram__bytes_read.sum","dram__bytes_write.sum","gpu__time_duration.sum","launch__block_size","launch__grid_size","launch__registers_per_thread","lts__t_sector_hit_rate.pct","lts__t_sectors.sum"
+"","","","","","","","","","","","Mbyte","Mbyte","us","","","register/thread","%","sector"
+"0","3766771","python3.11","127.0.0.1","void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)","1","7","(128, 1, 1)","(16, 1, 1)","0","8.0","0.004096","0.000000","3.136000","128","16","16","96.171142","7783.000000"
+"1","3766771","python3.11","127.0.0.1","_lora_shrink_kernel","1","7","(128, 1, 1)","(256, 1, 78)","0","8.0","81.864832","2.516480","140.064000","128","19,968","36","62.837935","10306981.000000"
+"2","3766771","python3.11","127.0.0.1","_lora_expand_kernel","1","7","(128, 1, 1)","(64, 1, 78)","0","8.0","81.874176","3.143296","146.048000","128","4,992","166","47.448410","7303916.000000"

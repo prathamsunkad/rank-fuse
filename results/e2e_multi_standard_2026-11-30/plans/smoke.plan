@@ -1,0 +1,2 @@
+q05 100 '8 16 32 64' 'stock paged-rf1 paged-rf2 fit-rf1' '1' '8 32' --max-duration 15 --min-requests 100 --max-requests 300 --warmup 32
+q7 1000 '8 16 32 64' 'stock paged-rf1' '0.5' '2' --max-duration 20 --min-requests 80 --max-requests 200 --warmup 16
