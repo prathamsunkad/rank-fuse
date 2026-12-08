@@ -12,6 +12,8 @@ bash reproduce/kernels_single.sh quick      # or: full
 bash reproduce/run_all.sh quick             # every script except quality.sh, about 1.5-2 h on one GPU
 ```
 
+[`EXPECTED_QUICK.md`](EXPECTED_QUICK.md) lists what each `quick` run printed for us, to compare with yours.
+
 Output goes to `reproduce/out/<script>-<mode>/` (set `RF_REPRO_OUT` to put it elsewhere): the raw
 measurements in `raw/`, the tables (`SUMMARY.md`, `TABLES.md`, ...), the commit and library versions.
 
@@ -20,7 +22,7 @@ measurements in `raw/`, the tables (`SUMMARY.md`, `TABLES.md`, ...), the commit 
 | Report figure / table | Claim | Script | quick | full | GPU used for the paper | Committed result to compare with |
 |---|---|---|---|---|---|---|
 | Single-adapter kernel speedups | Per-token rank skipping (`rf2_ranges`, `rf2_index`) beats padding (B1), vLLM's kernels (B3) and S-LoRA's kernel (B4) on Qwen2.5-7B / Llama-3.1-8B projections, r_max 64-256 | `kernels_single.sh` | ~6 min | ~7 h | A100 80GB PCIe | `results/a100_2026-11-29_single_final/TABLES.md` (T2, T4) |
-| Multi-adapter kernel speedups; DRAM bytes | `rf1_ma` / `rf2_ma_splitk` beat B1 / B3 / B4, and the gap grows with the number of adapters; RankFuse reads about the ideal number of bytes, vLLM's kernels 3.5-6x | `kernels_multi.sh` | ~5 min | ~7 h | A100 80GB PCIe | `results/a100_2026-11-27_multi_final/ALL_TABLES.md` |
+| Multi-adapter kernel speedups; DRAM bytes | `rf1_ma` / `rf2_ma_splitk` beat B1 / B3 / B4, and the gap grows with the number of adapters (exception: r_max 256 prefill, where B3 often wins on `all_max` batches and the widest projection); RankFuse reads about the ideal number of bytes, vLLM's kernels 3.5-6x | `kernels_multi.sh` | ~5 min | ~7 h | A100 80GB PCIe | `results/a100_2026-11-27_multi_final/ALL_TABLES.md` |
 | Standard multi-LoRA kernels | With one fixed rank per adapter (S-LoRA / Punica setting) RankFuse still beats the best baseline, most with mixed-rank pools | `kernels_standard.sh` | ~5 min | ~4 h | A100 80GB PCIe | `results/a100_2026-11-29_multi_standard/STANDARD.md` (S1) |
 | Mixed batching | With prefill and decode in one step, RankFuse is never slower than vLLM's kernels, single and multi-adapter | `mixed_batching.sh` | ~10 min | ~9 h | A100 80GB PCIe | `results/a100_2026-11-23_mixed/SUMMARY.md` |
 | Prefix paging: time to serve, overlap, simulation | A rank-r request is servable after ceil(r/16) pages, much sooner than the whole adapter; page copies barely slow compute; prefix paging has the best hit rate | `paging.sh` | ~2 min | ~1 h GPU + 10 min CPU | A100 80GB PCIe | `results/a100_2026-11-23_paging/tables/` |
