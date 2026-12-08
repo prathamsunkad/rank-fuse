@@ -19,7 +19,7 @@ pytestmark = pytest.mark.skipif(not HAS_FUSED, reason="requires the fused Triton
 if HAS_FUSED:
     from rankfuse.kernels.rankfuse_rf1 import rf1
     from rankfuse.kernels.rankfuse_rf2_index import rf2_index
-    from rankfuse.kernels.rankfuse_rf2_segment import rf2_probe, rf2_segment
+    from rankfuse.kernels.ablations.rankfuse_rf2_segment import rf2_probe, rf2_segment
 
 TOL = {torch.float32: 1e-4, torch.float16: 2e-2}
 # Every variant that takes raw tensors and runs the split-K kernels at the batch's width or below.
