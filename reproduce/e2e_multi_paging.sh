@@ -24,3 +24,4 @@ python bench/e2e_multi/build_tables.py "$OUT/runs" --no-figs || true
 echo "Tables: $OUT/runs/TABLES.md. Paper (H100, 7B, 64 adapters, r_max 128, ranks skewed low, 3 seeds, same adapter memory):"
 echo "goodput (TPOT <= 50 ms, TTFT <= 0.5 s) 14.9 req/s for RankFuse with paging vs 6.0 (stock, every request at r_max)"
 echo "and 2.7 (stock, per-tier copies). See results/vllm_multi_e2e_2026-11-29/README.md."
+finish

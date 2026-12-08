@@ -227,3 +227,4 @@ third_party/*/build/
 
 # reproduce/ outputs
 reproduce/out/
+docker-cache/

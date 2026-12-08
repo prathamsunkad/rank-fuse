@@ -1,0 +1,34 @@
+# Docker Compose wrapper around the Dockerfile: builds the image and runs it with the GPUs attached.
+#
+#   docker compose build
+#   docker compose run --rm rankfuse                                   # a shell inside the container
+#   docker compose run --rm rankfuse python examples/01_single_adapter_kernels.py
+#   docker compose run --rm rankfuse bash reproduce/kernels_single.sh quick
+#
+# Needs the NVIDIA Container Toolkit on the host. The Hugging Face cache is shared with the host (set
+# HF_TOKEN in the environment if the models need a login); compiled kernels, adapters and reproduce
+# outputs are kept in ./docker-cache and ./reproduce/out between runs.
+services:
+  rankfuse:
+    build: .
+    image: rankfuse
+    working_dir: /workspace/rank-fuse
+    environment:
+      - HF_TOKEN
+      - RF_REPRO_OUT=/workspace/rank-fuse/reproduce/out
+      - RF_ADAPTERS=/workspace/cache/adapters   # synthetic adapters, written once
+    volumes:
+      - ${HOME}/.cache/huggingface:/root/.cache/huggingface
+      - ./docker-cache:/workspace/cache
+      - ./reproduce/out:/workspace/rank-fuse/reproduce/out
+    ipc: host               # vLLM's engine processes share tensors through /dev/shm
+    stdin_open: true
+    tty: true
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: bash

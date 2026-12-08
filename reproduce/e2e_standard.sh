@@ -23,3 +23,4 @@ python bench/e2e_multi/build_tables.py "$OUT/runs" --no-figs || true
 echo "Tables: $OUT/runs/TABLES.md. Paper (A100-40GB, 7B, 500 adapters, ranks {8..64}, Zipf 1, 3 seeds): max throughput"
 echo "10.7 req/s (rf2_ma_splitk) / 10.5 (rf1_ma) vs 3.1 for stock vLLM; goodput 7.8 / 7.3 vs 1.7 req/s."
 echo "See results/e2e_multi_standard_2026-11-30/README.md."
+finish

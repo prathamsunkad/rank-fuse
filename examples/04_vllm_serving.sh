@@ -27,13 +27,14 @@ for a in 0 1 2 3; do MODS+=("matryoshka-$a=$OUT/adapters/matryoshka-$a"); done
 
 echo "== 2. vLLM + RankFuse (multi-adapter, prefix paging) on port $PORT (log: $OUT/server.log)"
 RANKFUSE_VLLM=1 RANKFUSE_MULTI=1 RANKFUSE_PAGING=1 RANKFUSE_PAGE_FRAMES=8 RANKFUSE_MULTI_KERNEL=rf2_ma_splitk \
-python bench/e2e/serve_vllm.py serve "$MODEL" --host 127.0.0.1 --port "$PORT" \
+setsid python bench/e2e/serve_vllm.py serve "$MODEL" --host 127.0.0.1 --port "$PORT" \
     --max-model-len 2048 --max-num-seqs 64 --gpu-memory-utilization 0.6 --seed 0 \
     --enable-lora --max-lora-rank 64 --max-loras 4 --max-cpu-loras 4 \
     --compilation-config '{"cudagraph_specialize_lora": false}' \
     --lora-modules "${MODS[@]}" > "$OUT/server.log" 2>&1 &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null || true' EXIT
+# Stop the server's whole process group (API server + engine core), as bench/e2e/run_system.py does.
+trap 'kill -INT -- -$SERVER 2>/dev/null; sleep 10; kill -KILL -- -$SERVER 2>/dev/null || true' EXIT
 for _ in $(seq 1 450); do   # first start compiles and captures graphs: ~6 min on a cold cache
     curl -sf "http://127.0.0.1:$PORT/health" > /dev/null && break
     kill -0 $SERVER 2>/dev/null || { echo "server exited; last lines of $OUT/server.log:"; tail -n 30 "$OUT/server.log"; exit 1; }

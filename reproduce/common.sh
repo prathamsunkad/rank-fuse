@@ -38,6 +38,17 @@ need_adapters() {  # need_adapters qwen2.5-0.5b|qwen2.5-7b
     fi
 }
 
+# Serving runs that fail (server never ready, server exited, plugin inactive) are counted, the script
+# carries on with the other systems, and finish() makes it exit 1 so a failed run never looks like a pass.
+FAILS=0
+note_fail() { echo "FAILED: $*"; FAILS=$((FAILS + 1)); }
+finish() {
+    if [ "$FAILS" -gt 0 ]; then echo "== $NAME ($MODE): $FAILS run(s) FAILED, see the lines marked FAILED above"; exit 1; fi
+    echo "== $NAME ($MODE): all runs completed"
+}
+# The serving runners print '[tag] server not ready' / '[tag] exited' / 'plugin ... not active' and move on.
+check_log() { grep -qE '\] (server )?(not ready|exited)|not active' "$1" && note_fail "$2 (log: $1)" || true; }
+
 # run_multi_rows / run_standard_rows <plan file>: run every row of a serving plan (the format of
 # results/*/plans/*.plan) into $OUT/runs/<row>/; the table builder reads $OUT/runs.
 run_multi_rows() {
@@ -52,7 +63,9 @@ run_multi_rows() {
         mkdir -p "$dir"
         echo "== run_multi: $M r_max $R, $N adapters, systems [$SYS], traces [$TR], rates [$RATES] $*"
         python bench/e2e_multi/run_multi.py --model "$M" --r-max "$R" --n-adapters "$N" --systems $SYS --traces $TR \
-            --rates $RATES --out "$dir" --local "$OUT/work" "$@"
+            --rates $RATES --out "$dir" --local "$OUT/work" "$@" 2>&1 | tee -a "$dir/run.log" \
+            || note_fail "run_multi $M R$R N$N"
+        check_log "$dir/run.log" "run_multi $M R$R N$N"
     done < "$plan"
 }
 
@@ -68,6 +81,8 @@ run_standard_rows() {
         mkdir -p "$dir"
         echo "== run_standard: $M, $N adapters, ranks [$RK], systems [$SYS], alphas [$AL], rates [$RATES] $*"
         (cd bench/e2e_multi && python run_standard.py --model "$M" --n-adapters "$N" --ranks $RK --systems $SYS \
-            --alphas $AL --rates $RATES --out "$dir" --local "$OUT/work" "$@")
+            --alphas $AL --rates $RATES --out "$dir" --local "$OUT/work" "$@") 2>&1 | tee -a "$dir/run.log" \
+            || note_fail "run_standard $M N$N"
+        check_log "$dir/run.log" "run_standard $M N$N"
     done < "$plan"
 }

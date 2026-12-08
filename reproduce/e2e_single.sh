@@ -30,7 +30,7 @@ run_model() {  # run_model <q05|q7> <seeds> <rates> <client args>
     for sys in rankfuse-skip rankfuse stock-pad stock-full base; do
         echo "== $key: $sys"
         python bench/e2e/run_system.py --system "$sys" --model "$model" --adapters-dir "$RF_ADAPTERS/synthetic_r256/$ad" \
-            --r-max 256 $traces --rates $rates --out "$dir" --engine-args "$EA" --client-args "$ca" || echo "FAILED: $sys"
+            --r-max 256 $traces --rates $rates --out "$dir" --engine-args "$EA" --client-args "$ca" || note_fail "$key: $sys"
     done
 }
 if [ "$MODE" = quick ]; then
@@ -46,3 +46,4 @@ done
 python bench/e2e/headline.py "$OUT" | tee "$OUT/headline.md" || true
 echo "Paper (H100, 7B, uniform ranks, 3 seeds): rank-skip RankFuse 39.0 req/s max throughput vs stock padded 27.5 and"
 echo "stock at r_max 31.7 (1.42x / 1.23x); TPOT at 20 req/s 11.4 ms vs 31.9 / 17.6 ms. See results/e2e_2026-11-29_icml/headline.md."
+finish

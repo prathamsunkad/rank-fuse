@@ -39,8 +39,18 @@ pip install -e ".[analysis,dev]"     # this package, matplotlib, pytest
 # exact versions, if needed:  pip install -r requirements-lock.txt
 ```
 
-Alternatives: `conda env create -f environment.yml`, or the container in [`Dockerfile`](Dockerfile)
-(`docker build -t rankfuse . && docker run --gpus all -it rankfuse`). The quality-vs-rank study uses
+Alternatives: `conda env create -f environment.yml`, or the container in [`Dockerfile`](Dockerfile),
+most easily through [`docker-compose.yml`](docker-compose.yml) (needs the NVIDIA Container Toolkit):
+
+```bash
+docker compose build
+docker compose run --rm rankfuse python examples/01_single_adapter_kernels.py
+docker compose run --rm rankfuse bash reproduce/kernels_single.sh quick
+```
+
+Without Compose: `docker build -t rankfuse . && docker run --gpus all --ipc=host -it rankfuse`. The
+container was written from the pinned versions we ran with; our results were produced without it.
+The quality-vs-rank study uses
 its own environment (`scripts/quality/requirements-quality.txt`).
 
 The package also installs a vLLM plugin entry point (`vllm.general_plugins`); it does nothing
