@@ -1,204 +1,174 @@
-# rank-fuse
-Triton-based kernel for efficient heterogeneous-rank MatryoshkaLoRA serving.
+# RankFuse: serving Matryoshka LoRA adapters at per-request rank
 
-**Results start at [results/README.md](results/README.md).** The final single-adapter results are
-the [15 Nov A100 sweep](results/a100_2026-11-15/SUMMARY.md) (prefill and decode, r_max 64/128/256)
-and the [27 Nov mixed-batch sweep](results/a100_2026-11-27_mixed/SUMMARY.md) (chunked-prefill steps).
-How the kernels work: **[docs/ALGORITHMS.md](docs/ALGORITHMS.md)** (written 25 Oct; its RF2 sections
-predate `rf2_ranges`); the serving plan: **[docs/PLAN_MATLORA.md](docs/PLAN_MATLORA.md)**.
+A **Matryoshka (nested-rank) LoRA adapter** contains every lower rank inside it: rank r is the first
+r rows of `A_t [r_max, h_in]` and `B [r_max, h_out]`. That makes rank a per-request knob, but
+today's serving systems cannot use it: vLLM pads every adapter slot to `max_lora_rank`, and
+vLLM and S-LoRA load adapters whole. RankFuse makes per-request rank cheap:
 
-### Headline (A100 80GB, one 4096 x 4096 layer, fp16, CUDA-graph GPU time)
+* **Rank-skipping LoRA kernels** (Triton): each token pays only for its own rank, in one adapter
+  or across many adapters in one batch, and the skipping still works inside CUDA graphs.
+* **Prefix paging**: adapters are loaded in pages of 16 rank rows across the whole model, so a
+  rank-r request can run as soon as ceil(r/16) pages are on the GPU.
+* **A vLLM 0.32 plugin**: requests choose an adapter and a rank over HTTP
+  (`"vllm_xargs": {"matryoshka_rank": r}`), served by the kernels and the page manager above.
 
-* **`rf2_ranges` vs B1:** faster on 193 of 198 prefill/decode workloads (1.85x geomean) and 150 of
-  176 mixed steps (1.64x). Every loss is at r_max 256 with most tokens at full rank.
-* **RF1 vs B1** (fusion and tuning, no rank skipping): 1.5-1.8x at r_max 64 and 128, about even at
-  256 (0.88-1.01x).
-* **`rf2_ranges` vs RF1** (rank skipping alone): 1.09-1.26x at r_max 64 and 128, 1.75-1.91x at 256.
-* All of this assumes the scheduler hands over a rank-sorted batch; plan and sort cost is measured
-  separately and not in these times.
+This README is the artifact guide: requirements, a short getting-started path, and how to
+reproduce each result in the report. Ready-to-run demos are in [`examples/`](examples/README.md).
+Every result folder is listed in [`results/README.md`](results/README.md).
 
-## Project framing
+---
 
-RankFuse makes two separate claims, and each has its own comparison:
+## 1. Requirements
 
-1. **Use the nesting instead of registering every rank as an adapter.** vLLM treats each rank of a
-   Matryoshka adapter as a separate adapter, with its own copy and LoRA slot (seven per adapter). One
-   shared copy removes that. No mixed-rank serving implementation exists to compare against, since
-   the paper's implementation only slices the matrix to the requested rank, so vLLM's approach is the
-   naive baseline. Most of this win is already in the PyTorch baseline (B1), not in a custom kernel.
-2. **Serve low-rank requests with less work.** RF2 reads fewer rank rows for blocks of low-rank
-   tokens. This is the harder claim: it only pays off on some workloads.
-
-### Implementations
-
-| Implementation | What it is |
-|---|---|
-| **B3** (`b3_vllm`) | vLLM's kernels, with each rank as a separate padded adapter (7 copies per Matryoshka adapter) |
-| **B1** (`b1_padded`) | PyTorch with one shared copy, padded to the batch's largest rank and masked; the main baseline |
-| **B2** (`b2_grouped`) | PyTorch grouped by rank (the paper's slicing extended to mixed batches); loses to B1 even with grouping done ahead of time, so it is not in the final tables |
-| **RF1** (`rf1_fused`) | B1's pad-and-mask math as two Triton kernels: a split-K shrink, then mask + scale + expand + add |
-| **RF2** (`rf2_ranges`, main) | On a rank-sorted batch, RF1 once per rank bucket over that bucket's rows, at that bucket's width, on concurrent streams |
-| `rf2_segment`, `rf2_index`, `rf2_bucketed` | Secondary RF2 variants: per-block width chosen inside the kernel (over the batch order, or through a rank-sorted index list), or per-bucket launches through index lists |
-
-Every RF1 and RF2 variant runs the same two kernels (`rankfuse/kernels/splitk.py`); they differ only
-in which tokens a block reads and how wide it runs. Split-K (splitting the long `h_in` sum across
-concurrent programs) is a general Triton optimization in all of them and does not skip ranks.
-Beyond one shared copy and reading a prefix of its rows, we have not found another kernel
-advantage specific to the Matryoshka structure.
-
-### Comparisons
-
-| Comparison | What it shows |
-|---|---|
-| **B3 vs B1** | What using the Matryoshka structure gains over vLLM's approach |
-| **RF2 vs RF1** | What rank skipping gains: the main low-rank result |
-| **RF1 vs B1** | Whether RF2 is measured against a competitive kernel, not whether rank skipping helps; at r_max 256 RF1 is only about B1's speed (0.88–1.01×) |
-| **RF2 vs B1** | Whether the result beats the simple approach; report it next to RF2 vs RF1 |
-
-Quote the vLLM result with its limits: B3 is vLLM's kernels run on their own, not a vLLM server, and
-RF1's gain over them on one layer (1.9–2.8×) falls to 1.1–1.3× on a whole model.
-
-### Assumptions and future work
-
-* **Rank-sorted batches:** `rf2_ranges` needs the scheduler to hand over requests physically sorted
-  by rank; on an unsorted batch it falls back to RF1 (correct, nothing skipped). `rf2_index` needs
-  only a sorted index list, the weaker assumption, and skips less. Neither has been checked against
-  vLLM, and the plan/sort cost (138–218 µs per step, measured separately) is not in the kernel times.
-* **CUDA graphs:** per-bucket launches change with the bucket counts, so a server needs one graph
-  per bucket layout, or padding.
-* **Tuning:** launch settings are tuned per (rank width, token range) on one A100 80GB PCIe
-  (`rankfuse/kernels/tuned_a100.py`); other GPUs use default rules. Runs of 128 tokens or fewer have
-  no tuned entry.
-* **Multi-adapter serving** is a separate part of the project (`rankfuse/kernels/rankfuse_ma.py`,
-  `rankfuse/baselines/multi.py`, results in `results/h200_2026-11-1*_multi_adapter/`).
-
-### Sweep plan
-
-How the RF2 kernels differ, the two scheduler assumptions, and why each sweep exists:
-**[docs/RF2_TESTING.md](docs/RF2_TESTING.md)**.
-
-Report every case, including those where RF2 loses, against the ideal bound.
-
-| Case | Workload | Config |
+| | Needed for | Tested with |
 |---|---|---|
-| **Best** | Large batches of 25–99% low ranks with the rest at r_max, down to a single request at r_max (`low_frac_100`) forcing RF1 to full width | `rf2_ideal.yaml` |
-| **Average** | Sampled rank mixes, simulated serving steps, and the four chunked-prefill step types in `rf2_mixed.yaml` (decode only, one prompt filling the budget, short prompts not filling it, many partial prefills); weight results by how often each step type occurs. These mixes are assumptions, not a real trace | `rf2_realistic.yaml`, `rf2_realistic_decode.yaml`, `rf2_shapes.yaml`, `rf2_mixed.yaml` |
-| **Worst** | Most tokens at full rank (`low_frac_25`/`50`, prompts at `all_max`), and small decode batches where launch cost dominates. Single-rank batches (`all_min`, `all_max`) are run as overhead checks but not reported, since they have nothing to skip | `rf2_ideal.yaml`, `rf2_mixed.yaml`, `parity.yaml`; `num_requests` in `rf2_realistic_decode.yaml` |
+| Linux, NVIDIA GPU, compute capability 8.0+ (A100, H100, H200, L40S) | everything except the CPU-only tests | PACE ICE (Georgia Tech) |
+| **A100 80GB PCIe** | reproducing the kernel numbers exactly: the launch settings are tuned for this GPU (`rankfuse/kernels/tuned_a100.py`); other GPUs use default rules and are correct but somewhat slower | kernel sweeps |
+| H100 80GB / H200 | end-to-end serving | serving runs |
+| Python 3.11, PyTorch 2.13 (CUDA 13), Triton 3.7.1, vLLM 0.32.0 | full pinned list: [`requirements-lock.txt`](requirements-lock.txt) | |
+| `nvcc` matching torch's CUDA major version | B4, the S-LoRA CUDA baseline (JIT-built on first use; the pip-installed CUDA toolkit is found automatically) | |
+| Hugging Face access to `Qwen/Qwen2.5-0.5B-Instruct` and `Qwen/Qwen2.5-7B-Instruct` | serving runs and example 4 | |
 
-Change one variable at a time to isolate its effect:
-
-| Variable | Config key |
-|---|---|
-| Rank mix | `dist` |
-| Maximum rank | `r_max` (64, 128, 256; the paper's setting goes up to 256) |
-| Batch size | `num_requests` |
-| Prefill vs decode | `tokens_per_request`, `lengths` |
-| Decode share of a mixed step (chunked prefill) | `lengths: chunked_<budget>_<chunk>` (fills the budget) or `serving_<k>_<budget>` (k sampled prompts, may not fill it), with `num_requests` decodes |
-| Step types that are not a cross product | `grid` as a list of grids, each expanded on its own |
-| Separate rank mix for prefill requests | `prefill_dist` (decodes use `dist`) |
-| Total tokens | `batches` (`[num_requests, tokens_per_request]`) |
-| Request order | `request_order` |
-
-Run `parity.yaml` and `parity_add.yaml` before any other RF2 sweep.
-
-## Layout
-
-```
-rankfuse/
-  interface.py        shared contract: MatryoshkaLoRA, Batch, @register, REGISTRY
-  reference.py        B0 reference (correctness oracle)
-  baselines/          B1 padded+mask (padded.py), B3 vLLM's kernels (vllm_ops.py), B4 S-LoRA's CUDA
-                      kernel (slora_bgmv.py, slora_ext/), and their multi-adapter versions
-                      (*_multi.py); baselines/ablations/: B2 grouped and the first multi-adapter baselines
-  kernels/            Triton kernels. splitk.py: the split-K engine (both kernels, check_call, launch,
-                      launch settings, the multi-adapter MULTI mode and the vLLM RF1Launcher);
-                      rankfuse_rf1.py: RF1 (rf1_fused); rankfuse_rf2_ranges.py: the main RF2;
-                      rankfuse_rf2_index.py: the graph-safe RF2 vLLM uses; rankfuse_multi.py:
-                      multi-adapter RF1-MA / RF2-MA; tuned_a100.py: per-width launch settings for one
-                      A100. kernels/ablations/: comparison variants (rf2_segment, rf2_bucketed) and
-                      the first multi-adapter kernels (rankfuse_ma.py)
-  multi.py            multi-adapter metadata (build_meta, MultiMeta) and paged weights (PagedWeights)
-  paging/             prefix paging: page pool, page managers, policy simulator
-  integration/        the vLLM 0.32 plugin: single adapter, rank skipping, multi-adapter + paging
-
-Every folder that has non-final code or results has an ablations/ subfolder with a README saying
-what is in it and what replaced it.
-  workloads.py        seeded shapes and rank distributions
-  roofline.py         analytic bytes/FLOPs/lower-bound per strategy
-tests/                correctness vs B0 for every registered impl; kernel serving features; roofline
-bench/run_sweep.py    one-layer benchmark -> CSV (eager or CUDA-graph timing); bench/configs/*.yaml
-bench/model_harness.py, model_forward.py   whole Qwen2.5-0.5B with each LoRA backend: check, timing
-bench/vllm_step_time.py                    LoRA share of a stock vLLM step
-bench/ncu_driver.py   one profiled call for Nsight Compute
-analysis/plot.py      latency vs tokens, measured vs roofline
-analysis/ablations/rf2_eval.py  RF2 sweep tables, including sorted vs random order
-scripts/ice/          PACE ICE: env, first-run check, sweep, ncu profiling, vLLM adapter check
-scripts/make_adapters.py                   random Matryoshka adapters in PEFT format
-scripts/phoenix/      older PACE Phoenix scripts
-```
-
-## Local development (CPU is fine)
+## 2. Install
 
 ```bash
-pip install -e ".[dev,analysis]"
-pytest -q                                          # GPU-only cases are skipped
-python -m rankfuse.roofline --ranks 4 8 16 32      # predicted costs per strategy
-python bench/run_sweep.py bench/configs/smoke.yaml # harness check, writes results/raw/*.csv
+git clone <this repository> rank-fuse && cd rank-fuse
+conda create -y -n rankfuse python=3.11 && conda activate rankfuse
+pip install vllm==0.32.0             # brings PyTorch 2.13 and Triton 3.7.1
+pip install -e ".[analysis,dev]"     # this package, matplotlib, pytest
+# exact versions, if needed:  pip install -r requirements-lock.txt
 ```
 
-## PACE ICE
+The package also installs a vLLM plugin entry point (`vllm.general_plugins`); it does nothing
+unless `RANKFUSE_VLLM=1` is set.
 
-Everything lives in one folder in scratch (`~/scratch/rankfuse`: this repo, the conda env, models,
-adapters, caches); `scripts/ice/env.sh` sets every path and is sourced by every job.
+On PACE ICE, `bash scripts/ice/setup_env.sh` does the above in `~/scratch/rankfuse`, and every job
+sources `scripts/ice/env.sh` for the paths.
+
+## 3. Getting started (about 30 minutes, one GPU)
 
 ```bash
-git clone git@github.com:prathamsunkad/rank-fuse.git ~/scratch/rankfuse/rank-fuse
-cd ~/scratch/rankfuse/rank-fuse
-bash scripts/ice/setup_env.sh                      # once, on a login node (vLLM brings torch/triton)
-sbatch scripts/ice/check.sbatch                    # GPU, versions, internet, pytest on an H200
-sbatch scripts/ice/sweep.sbatch                    # tests + Llama-3.1-8B decode sweep, graph timing
-sbatch --export=ALL,CONFIG=bench/configs/ablations/llama3_8b_prefill.yaml scripts/ice/sweep.sbatch
-python analysis/plot.py results/raw/*.csv --out results/decode.png
+pytest -q tests/test_correctness.py tests/test_multi_correctness.py     # every kernel vs the fp32 reference
+python examples/01_single_adapter_kernels.py    # one adapter, per-token ranks: RF1 / RF2 vs B1 / B3
+python examples/02_multi_adapter_kernels.py     # many adapters: rf1_ma / rf2_ma_splitk vs B1 / B3
+python examples/03_prefix_paging.py             # load rank pages on demand; kernel reads the paged pool
+bash examples/04_vllm_serving.sh                # vLLM + RankFuse: adapter and rank per HTTP request
 ```
 
-Inside a GPU job (`salloc -p ice-gpu --gres=gpu:h200:1 -t 1:00:00 --cpus-per-task=8 --mem=64G`,
-then `source scripts/ice/env.sh`):
+Each example prints a correctness check (`ok` = matches the fp32 reference) and CUDA-graph GPU
+times; see [`examples/README.md`](examples/README.md) for what to expect. `pytest -q` runs the
+whole suite (about 18,000 cases; GPU-only cases are skipped on a CPU machine; about 15 minutes on
+an H100).
 
-```bash
-python bench/run_sweep.py bench/configs/ablations/decode.yaml --timing graph   # GPU time only
-bash scripts/ice/ncu_profile.sh rf1_fused 32 1                       # Nsight Compute, last call only
-python scripts/make_adapters.py --model qwen2.5-0.5b --r-max 64 --out $RF_ADAPTERS/qwen2.5-0.5b
-python bench/model_harness.py check                                  # whole model, every backend vs fp32
-python bench/model_forward.py                                        # whole-model timing
-python bench/vllm_step_time.py lora64 graphs results/raw/vllm_step.jsonl   # one engine per process
+---
+
+## 4. Reproducing the report's results
+
+Every kernel number is GPU time from **CUDA-graph replay** (each call captured once, replayed 20
+times per repetition, L2 cache flushed before each repetition, median over repetitions and over
+seeds 0/1/2). Kernel-level numbers time **one LoRA layer** (`y += x A_t[:r]^T B[:r]`); serving
+numbers time the whole vLLM server.
+
+Each experiment's folder in `results/` has a README with the exact conditions, the jobs we ran,
+the tables, and the command that rebuilds the tables from the raw data. Raw per-batch data larger
+than about 5 MB is not in git (the READMEs say so).
+
+| # | Claim in the report | Result folder | Run | Build tables | GPU, time |
+|---|---|---|---|---|---|
+| 1 | **Single-adapter kernels**: `rf2_ranges` vs padding (B1), vLLM's kernels (B3), S-LoRA's kernel (B4) on Qwen2.5-7B / Llama-3.1-8B shapes, r_max 64/128/256; Tony's 15 Nov results reproduce | [`a100_2026-11-29_single_final`](results/a100_2026-11-29_single_final/README.md) | `python bench/run_sweep.py <cfg>` for `rf2_ideal_bound`, `rf2_ideal`, `rf2_skew`; `python bench/run_mixed_sweep.py <cfg>` for `single_shapes_r{64,128,256}` (configs in the folder's `scripts/configs/`) | `python results/a100_2026-11-29_single_final/build_single.py` | A100 80GB, ~6 h |
+| 2 | **Multi-adapter kernels** (`rf1_ma`, `rf2_ma_splitk`) vs B1 / B3 / B4 with 1-256 adapters; Nsight DRAM bytes vs ideal | [`a100_2026-11-27_multi_final`](results/a100_2026-11-27_multi_final/README.md) | `python bench/run_multi_sweep.py results/a100_2026-11-27_multi_final/scripts/configs/multi_a100_final_r{64,128,256}.yaml --out <raw>.jsonl`; Nsight: `scripts/ncu_all.sh` in the folder | `python build_tables.py && python compare.py` (in the folder) | A100 80GB, ~6 h + 20 min |
+| 3 | **Standard multi-LoRA** (S-LoRA / Punica setting: one fixed rank per adapter) | [`a100_2026-11-29_multi_standard`](results/a100_2026-11-29_multi_standard/README.md) | `python results/a100_2026-11-29_multi_standard/scripts/run_standard_sweep.py <cfg> --out <raw>.jsonl` | `build_standard.py` (in the folder) | A100 80GB, ~4 h |
+| 4 | **Mixed batching** (prefill + decode in one step, as vLLM's chunked prefill) | [`a100_2026-11-23_mixed`](results/a100_2026-11-23_mixed/README.md) | `python bench/run_mixed_sweep.py bench/configs/rf2_mixed_a100_r{64,128,256}.yaml`; `python bench/run_multi_mixed_sweep.py bench/configs/multi_mixed_a100_r{64,128,256}.yaml` | `python analysis/mixed_tables.py ...` (command in the README) | A100 80GB, ~9 h |
+| 5 | **Prefix paging**: copy cost, overlap with compute, time until a cold request can run; residency-policy simulation | [`a100_2026-11-23_paging`](results/a100_2026-11-23_paging/README.md) | `python bench/paging_timing.py --out <dir>`; `python bench/paging_sim_sweep.py --out <dir> --bw 26.28 --call-us 2.04` (CPU) | `python bench/paging_report.py` | A100 80GB, ~1 h; simulator ~10 min on CPU |
+| 6 | **vLLM multi-adapter + paging correctness** (matches stock vLLM; correct under eviction and CUDA graphs) | [`vllm_multi_2026-11-24`](results/vllm_multi_2026-11-24/) | `bash scripts/ice/vllm_multi.sh <out> unit make step1 paged pagedsmall` | `compare.txt` in the folder | any GPU with 24 GB+, ~2 h |
+| 7 | **End-to-end serving, single adapter** (0.5B and 7B; RankFuse vs stock vLLM; 3 trace seeds) | [`e2e_2026-11-29_icml`](results/e2e_2026-11-29_icml/README.md) | `python bench/e2e/run_system.py --system <sys> ...` per system (driver: `bench/e2e/jobs/icml_single.sbatch`) | `python bench/e2e/headline.py results/e2e_2026-11-29_icml` | H100 / H200, ~4 h per model |
+| 8 | **End-to-end serving, Matryoshka multi-adapter with prefix paging** (headline: Qwen2.5-7B, 64 adapters, same adapter memory as stock) | [`vllm_multi_e2e_2026-11-29`](results/vllm_multi_e2e_2026-11-29/README.md) | `python bench/e2e_multi/run_multi.py --model q7 --r-max 128 --n-adapters 64 --systems stock-tier stock-full paged-eq ... --out <dir>` (rows: `plans/` in the folder; driver: `scripts/ice/vllm_multi_e2e.sbatch`) | `python bench/e2e_multi/build_tables.py results/vllm_multi_e2e_2026-11-29` | H100, ~4 h per row |
+| 9 | **End-to-end serving, standard multi-LoRA** (100-1,000 adapters with fixed ranks) | [`e2e_multi_standard_2026-11-30`](results/e2e_multi_standard_2026-11-30/README.md) | `cd bench/e2e_multi && python run_standard.py ...` (rows: `plans/`; driver: `scripts/ice/vllm_multi_std.sbatch`) | `python bench/e2e_multi/build_tables.py results/e2e_multi_standard_2026-11-30` | A100-40GB / H100, ~4 h per row |
+| 10 | **Accuracy vs rank** of trained Matryoshka adapters (Qwen2.5-0.5B, GSM8K and BoolQ) | [`quality_2026-11-24`](results/quality_2026-11-24/) | `scripts/quality/` (`mlora_train.py`, `eval_ranks.py`, `train_queue.sbatch`, `eval_job.sbatch`; separate env: `scripts/quality/env_mlora.sh`) | `scripts/quality/aggregate.py` | L40S / H100, ~20 GPU-h |
+
+**Jobs on PACE.** The `.sbatch` / `.sh` drivers named above (in each result folder's `scripts/`, in
+`bench/e2e/jobs/`, and in `scripts/ice/`) are the exact jobs we ran on PACE ICE. They contain our
+scratch paths (`/storage/ice1/...`), so on another machine run the Python commands in the table
+directly, or edit the paths at the top of the driver.
+
+**Pre-generated adapters.** The serving runs use synthetic Matryoshka adapters (timing does not
+depend on the values): `python scripts/make_adapters.py --model qwen2.5-0.5b --r-max 256 --out
+$RF_ADAPTERS/synthetic_r256/qwen2.5-0.5b` (and `--model qwen2.5-7b`).
+
+---
+
+## 5. What is in the repository
+
+```
+rankfuse/                  the library
+  interface.py             the single-adapter contract (MatryoshkaLoRA, @register, REGISTRY)
+  reference.py             B0: fp32 reference, the correctness oracle
+  multi.py                 multi-adapter contract: build_meta / MultiMeta (per-step tile table),
+                           PagedWeights (weights behind a page table), MULTI_REGISTRY
+  kernels/                 Triton kernels (final ones; kernels/ablations/ holds comparison variants)
+    splitk.py              the split-K engine every kernel runs: the shrink and expand kernels,
+                           launch settings, the multi-adapter MULTI mode, the vLLM RF1Launcher
+    rankfuse_rf1.py        rf1_fused (RF1): padded-and-masked math as two fused kernels
+    rankfuse_rf2_ranges.py rf2_ranges: rank skipping, one launch per rank bucket over sorted rows
+    rankfuse_rf2_index.py  rf2_index: rank skipping inside the kernel, CUDA-graph safe (used in vLLM)
+    rankfuse_multi.py      rf1_ma / rf2_ma_splitk (multi-adapter) and comparison variants
+    tuned_a100.py          launch settings tuned on the A100 80GB PCIe
+  baselines/               B1 padded (padded*.py), B3 vLLM's kernels (vllm_ops*.py),
+                           B4 S-LoRA's CUDA kernel (slora_bgmv*.py, slora_ext/: vendored, Apache-2.0)
+  paging/                  prefix paging: model_pages.py (ModelPageManager), bridge.py, policy_sim.py
+  integration/             the vLLM 0.32 plugin: request rank over HTTP (frontend.py), rank policy
+                           hook (rank_policy.py), single-adapter ops, rank-skip mode, multi-adapter
+                           + paging (vllm_multi.py, multi_ops.py, paging.py)
+  workloads.py, mixed_multi.py   seeded batches, rank mixes, mixed prefill+decode steps
+examples/                  ready-to-run demos (start here)
+tests/                     correctness and feature tests (pytest)
+bench/                     experiment runners and configs (run_sweep, run_multi_sweep, run_mixed_sweep,
+                           paging_*, e2e/ and e2e_multi/ serving harnesses)
+analysis/                  table and plot builders
+results/                   one folder per experiment (README.md lists the final ones)
+scripts/                   adapter generator, PACE job scripts, quality (training / eval) scripts
+docs/                      design notes: ALGORITHMS.md, MULTI_V2_DESIGN.md, PAGING_VLLM_DESIGN.md,
+                           VLLM_MULTI.md, VLLM_LORA_NOTES.md, KERNEL_NOTES.md
 ```
 
-`--timing eager` (the default without the flag) includes the Python launch overhead of each call,
-about 70-110 us on ICE nodes, which hides kernel differences at decode sizes; `--timing graph`
-captures each call in a CUDA graph and reports GPU time only.
+Folders with non-final code or results have an `ablations/` subfolder whose README says what is
+there and what replaced it.
 
-## Repository conventions
+### Which kernels are final
 
-* **Weight layout:** `A_t [r_max, h_in]` (A transposed) and `B [r_max, h_out]`, so a rank-r prefix is
-  a contiguous block of rows in both.
-* **Tokens, not requests:** decode and prefill use the same flattened format, and `Batch.seg_starts`
-  keeps request boundaries.
-* **Per-rank scale:** `MatryoshkaLoRA.scale_per_rank` (for example α/r).
-* **Correctness first:** nothing gets benchmarked until it passes `tests/test_correctness.py` against B0.
+| Setting | Kernel | Why |
+|---|---|---|
+| One adapter, batch sorted by rank | `rf2_ranges` | fastest; falls back to `rf1_fused` on unsorted rows |
+| One adapter, inside vLLM (CUDA graphs) | `rf2_index` | reads each token's rank at graph replay; the order is a static index |
+| Many adapters | `rf1_ma` (default), `rf2_ma_splitk` (rank skipping in the multiply too) | Tony's split-K kernels in MULTI mode; ranks read at replay |
 
-## Adding an implementation
+All of them run the same two kernels in `rankfuse/kernels/splitk.py`; they differ in which tokens
+a block reads and how wide it runs. Design notes: [`docs/ALGORITHMS.md`](docs/ALGORITHMS.md),
+[`docs/MULTI_V2_DESIGN.md`](docs/MULTI_V2_DESIGN.md).
+
+## 6. Conventions and extending
+
+* Weights: `A_t [r_max, h_in]` and `B [r_max, h_out]`, so a rank-r prefix is contiguous in both.
+* A batch is flattened to tokens; each token carries its rank (0 = no adapter).
+* Every implementation returns only the LoRA delta and is checked against B0 by
+  `tests/test_correctness.py` (single adapter) or `tests/test_multi_correctness.py` (multi-adapter)
+  before it is benchmarked.
 
 ```python
 from rankfuse.interface import register, apply_scale
 
-@register("my_kernel", requires_cuda=True)   # a new, unused name
-def my_kernel(x, lora, token_ranks):   # x [T, h_in], lora.A_t [r_max, h_in], lora.B [r_max, h_out]
+@register("my_kernel", requires_cuda=True)
+def my_kernel(x, lora, token_ranks):   # x [T, h_in]; lora.A_t [r_max, h_in]; lora.B [r_max, h_out]
     ...
-    return apply_scale(y, lora, token_ranks)   # y [T, h_out], LoRA delta only
+    return apply_scale(y, lora, token_ranks)   # y [T, h_out]
 ```
 
-Import the module from its package `__init__.py`. It is then tested against B0 and benchmarked automatically.
-`register` also takes `dtypes=` (supported input dtypes; tests skip the others) and `prepare=`, a
-function `(x, lora, token_ranks) -> kwargs` returning the per-step metadata a server would build
-once (batch maximum rank, rank order, ...); passing it removes the call's host syncs, which lets
-`run_sweep.py --timing graph` capture the call.
+Import the module from its package's `__init__.py`; it is then tested and benchmarked automatically.
+
+## 7. Notes
+
+* The B4 baseline vendors S-LoRA's `bgmv` CUDA kernel (`rankfuse/baselines/slora_ext/`, Apache-2.0,
+  changes listed in each file header). B4 runs that decode kernel on every token; real S-LoRA uses a
+  separate kernel for prompts, so B4's prefill numbers are not S-LoRA's.
+* The MatryoshkaLoRA training method is reimplemented in `scripts/quality/` from the paper; the
+  authors' repository has no license, so none of its code is included.

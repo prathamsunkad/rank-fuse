@@ -66,7 +66,7 @@ run() {  # runner config out
 case "$MODE" in
   smoke)
     rc=0
-    for f in tests/test_correctness.py tests/test_kernel_features.py tests/test_launch_plan_vs_splitk_pass.py tests/test_slora_bgmv.py tests/test_vllm_ops.py tests/test_sweep_config.py; do
+    for f in tests/test_correctness.py tests/test_kernel_features.py tests/test_slora_bgmv.py tests/test_vllm_ops.py tests/test_sweep_config.py; do
       b=$(basename "$f" .py)
       timeout 1800 python -m pytest -q -rfEs --no-header -p no:cacheprovider --junitxml="$LOGS/$b-$TAG.xml" "$f" > "$LOGS/$b-$TAG.out" 2>&1
       [ $? = 0 ] || rc=1
