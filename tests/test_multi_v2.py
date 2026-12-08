@@ -18,6 +18,8 @@ import torch
 from rankfuse.debug import TOL
 from rankfuse.kernels import splitk as rf
 from rankfuse.kernels import rankfuse_multi as rm
+from rankfuse.kernels.ablations.rankfuse_rf2_segment import rf2_segment
+from rankfuse.kernels.rankfuse_rf2_index import rf2_index
 from rankfuse.multi import MULTI_REGISTRY, MultiWorkload, build_meta, load_all, make_batch, make_weights, tile_capacity
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
@@ -197,12 +199,14 @@ def test_single_adapter_unchanged_after_multi_launch():
     B = (torch.randn(3, 64, 896, generator=g, device="cuda") * 0.05).half()
     ranks = torch.randint(0, 65, (33,), generator=g, device="cuda").int()
     sizes = (896, 128, 128)
-    want = [rf.rankfuse_lora(x, A, B, ranks, slice_sizes=sizes, r_limit=64, **kw).clone()
-            for kw in (dict(), dict(rank_skip=True), dict(rank_skip=True, rank_sort=True))]
+    # RF1, segment RF2 (old rank_skip=True) and sorted-index RF2 (old rank_skip + rank_sort).
+    single = (lambda: rf.rankfuse_lora(x, A, B, ranks, slice_sizes=sizes, r_limit=64),
+              lambda: rf2_segment(x, A, B, ranks, 64, slice_sizes=sizes),
+              lambda: rf2_index(x, A, B, ranks, 64, slice_sizes=sizes))
+    want = [f().clone() for f in single]
     _run("rf1_ma", x, W, ta, tr)
     _run("rank_skip", x, W, ta, tr)
-    got = [rf.rankfuse_lora(x, A, B, ranks, slice_sizes=sizes, r_limit=64, **kw)
-           for kw in (dict(), dict(rank_skip=True), dict(rank_skip=True, rank_sort=True))]
+    got = [f() for f in single]
     for a, b in zip(got, want):
         assert torch.equal(a, b)
 

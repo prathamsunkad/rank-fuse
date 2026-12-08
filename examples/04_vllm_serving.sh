@@ -34,11 +34,12 @@ python bench/e2e/serve_vllm.py serve "$MODEL" --host 127.0.0.1 --port "$PORT" \
     --lora-modules "${MODS[@]}" > "$OUT/server.log" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
-for _ in $(seq 1 180); do
+for _ in $(seq 1 450); do   # first start compiles and captures graphs: ~6 min on a cold cache
     curl -sf "http://127.0.0.1:$PORT/health" > /dev/null && break
     kill -0 $SERVER 2>/dev/null || { echo "server exited; last lines of $OUT/server.log:"; tail -n 30 "$OUT/server.log"; exit 1; }
     sleep 2
 done
+curl -sf "http://127.0.0.1:$PORT/health" > /dev/null || { echo "server not ready after 15 min; see $OUT/server.log"; exit 1; }
 
 echo "== 3. requests"
 python examples/04_client.py --port "$PORT"

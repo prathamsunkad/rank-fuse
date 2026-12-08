@@ -56,7 +56,7 @@ def main() -> None:
             continue  # rf1_fused's second pass is a noise check; errored rows have no time
         try:
             us = float(r["median_us"])
-        except (TypeError, ValueError):
+        except (KeyError, TypeError, ValueError):  # unsupported rows have no median_us
             continue
         if not math.isfinite(us) or us <= 0:
             continue
