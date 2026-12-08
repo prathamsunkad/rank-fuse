@@ -1,0 +1,14 @@
+# Separate environment for the quality-vs-rank study (training + lm-evaluation-harness through vLLM's
+# LoRA path). Kept apart from the serving environment (vLLM 0.32 / torch 2.13) on purpose.
+#   conda create -y -n rankfuse-quality python=3.12 && conda activate rankfuse-quality
+#   pip install -r scripts/quality/requirements-quality.txt && pip install -e .
+torch==2.8.0
+vllm==0.11.0
+transformers==4.57.6
+datasets==3.6.0
+lm_eval[vllm]==0.4.9.1
+peft
+accelerate
+pandas
+evaluate
+matplotlib

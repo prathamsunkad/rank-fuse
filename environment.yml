@@ -1,4 +1,8 @@
-# Pin exact versions once the first Phoenix run works (`pip freeze > requirements-lock.txt`).
+# Conda environment for RankFuse (the versions the results were produced with; full pin list:
+# requirements-lock.txt).
+#   conda env create -f environment.yml && conda activate rankfuse && pip install -e ".[analysis,dev]"
+# vLLM 0.32.0 brings PyTorch 2.13.0 (CUDA 13) and Triton 3.7.1.
+# The quality-vs-rank study uses a separate environment: scripts/quality/requirements-quality.txt.
 name: rankfuse
 channels:
   - conda-forge
@@ -6,9 +10,11 @@ dependencies:
   - python=3.11
   - pip
   - pip:
-      - --extra-index-url https://download.pytorch.org/whl/cu124
-      - torch>=2.5
-      - triton
+      - vllm==0.32.0
+      - torch==2.13.0
+      - triton==3.7.1
+      - safetensors
       - pyyaml
       - matplotlib
       - pytest
+      - aiohttp

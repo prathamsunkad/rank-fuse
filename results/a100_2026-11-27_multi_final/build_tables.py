@@ -11,6 +11,7 @@ geometric means with the min-max range. Fractions of bandwidth use the A100 80GB
 
 from __future__ import annotations
 
+import os
 import csv
 import json
 import math
@@ -18,7 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RAW, TABLES, NCU = HERE / "raw", HERE / "tables", HERE / "source" / "ncu"
+OUT = Path(os.environ.get("RF_OUT", HERE))  # reproduce/ points this at a fresh run's folder
+RAW, TABLES, NCU = OUT / "raw", OUT / "tables", OUT / "source" / "ncu"
 H200_RAW = HERE.parent / "h200_2026-11-03_multi" / "raw" / "multi-main.jsonl"
 BW = 1.935e12  # A100 80GB PCIe, bytes/s (spec sheet)
 SHAPES = ["4096x4096", "q_o", "k_v", "gate_up", "down", "q7_o", "kv7", "gate_up7", "down7"]
@@ -353,7 +355,7 @@ def main() -> None:
                        "RF1-MA time over the 3 seeds of the same batch (seeds change weights, adapter draws and ranks).",
                        ["r_max", "baseline", "speedup per seed (0 / 1 / 2)", "rf1_ma time max/min over seeds"], body))
 
-    (HERE / "ALL_TABLES.md").write_text("# Stage 2 tables, A100 80GB PCIe (built by build_tables.py)\n\n" + "\n".join(parts))
+    (OUT / "ALL_TABLES.md").write_text("# Stage 2 tables, A100 80GB PCIe (built by build_tables.py)\n\n" + "\n".join(parts))
     print(f"wrote {len(parts)} tables from {len(rows)} rows ({len(rows) - len(good)} errors)")
 
 

@@ -1,0 +1,27 @@
+# Quick version of results/a100_2026-11-27_multi_final/scripts/configs/multi_a100_final_r{64,128,256}.yaml
+# (reproduce/kernels_multi.sh quick): 3 of the 9 shapes, 4 token counts, 3 adapter counts, Zipf popularity,
+# one seed. Same kernels, baselines and timing method as the paper.
+name: multi-quick
+order: weights
+impls: [rf1_ma, rf2_ma_splitk, b1_multi, b3_multi, b4_multi_copies]
+warmup: 5
+reps: 5
+graph_replays: 20
+flush_l2: true
+shapes:
+  4096x4096: [4096, 4096]
+  q7_o: [3584, 3584]
+  gate_up7: [3584, 18944]
+tokens:
+  decode-1: [1, 1]
+  decode-32: [32, 1]
+  decode-256: [256, 1]
+  prefill-2048: [16, 128]
+grid:
+  num_adapters: [1, 16, 64]
+  popularity: zipf
+  dist: [uniform, skew_low, all_max]
+  pages: shuffled
+  r_max: 128   # reproduce/kernels_multi.sh runs this config at r_max 64, 128 and 256
+  dtype: fp16
+  seed: 0

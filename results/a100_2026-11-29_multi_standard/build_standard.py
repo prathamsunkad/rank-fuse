@@ -10,6 +10,7 @@ B1/B3/B4-copies/B4-shared that supports the batch.
 
 from __future__ import annotations
 
+import os
 import json
 import sys
 from collections import Counter, defaultdict
@@ -19,7 +20,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "a100_2026-11-27_multi_final"))
 import compare as C  # noqa: E402  (gm, summ, write, SLOW)
 
-C.TABLES = HERE / "tables"
+OUT = Path(os.environ.get("RF_OUT", HERE))  # reproduce/ points this at a fresh run's folder
+C.TABLES = OUT / "tables"
 BASES = ["b1_multi", "b3_multi", "b4_multi_copies", "b4_multi_shared"]
 OURS = ["rf1_ma", "rf2_ma_splitk"]
 RCFG = ["fixed_8", "fixed_16", "fixed_32", "fixed_64", "fixed_128", "mixed_8_16_32_64", "mixed_8_16_32_64_128"]
@@ -30,13 +32,14 @@ SHAPES = ["4096x4096", "q_o", "k_v", "gate_up", "down", "q7_o", "kv7", "gate_up7
 
 def load():
     idx, unsup = {}, Counter()
-    for f in sorted((HERE / "raw").glob("standard-*.jsonl")):
+    for f in sorted((OUT / "raw").glob("standard-*.jsonl")):
         for line in f.open():
             r = json.loads(line)
             if r.get("unsupported"):
                 unsup[(r["impl"], r["rank_cfg"], r["shape"])] += 1
                 continue
-            assert not r["error"] and r["gpu"] == "NVIDIA A100 80GB PCIe", r
+            # RF_ANY_GPU=1 (set by reproduce/ on other GPUs) accepts rows from any GPU
+            assert not r["error"] and (r["gpu"] == "NVIDIA A100 80GB PCIe" or os.environ.get("RF_ANY_GPU") == "1"), r
             idx[(r["impl"], r["rank_cfg"], r["punica_dist"], r["shape"], r["label"], r["seed"])] = r["median_us"]
     return idx, unsup
 
@@ -152,8 +155,8 @@ def main() -> None:
             "Rows the baseline cannot run (counted over distributions x token counts x seeds).",
             ["impl", "rank_cfg", "shape", "rows"], body, parts)
 
-    (HERE / "STANDARD.md").write_text("# Standard multi-LoRA benchmark tables (built by build_standard.py)\n\n" + "\n".join(parts))
-    print("wrote", HERE / "STANDARD.md", len(idx), "timed rows")
+    (OUT / "STANDARD.md").write_text("# Standard multi-LoRA benchmark tables (built by build_standard.py)\n\n" + "\n".join(parts))
+    print("wrote", OUT / "STANDARD.md", len(idx), "timed rows")
 
 
 if __name__ == "__main__":

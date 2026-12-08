@@ -8,6 +8,7 @@ T1-T3 compare with ../a100_2026-11-15/raw_medians.csv (same configs, afc6600 + t
 
 from __future__ import annotations
 
+import os
 import csv
 import math
 import statistics
@@ -15,7 +16,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RAW, TABLES = HERE / "raw", HERE / "tables"
+OUT = Path(os.environ.get("RF_OUT", HERE))  # reproduce/ points this at a fresh run's folder
+RAW, TABLES = OUT / "raw", OUT / "tables"
 SLOW = 0.95
 NOV = ["rf1_fused", "rf2_segment", "rf2_index", "rf2_ranges", "rf2_ranges_seq", "rf2_bucketed", "rf2_bucketed_tuned", "b1_padded"]
 SHAPE_IMPLS = ["rf1_fused", "rf2_ranges", "rf2_index", "rf2_segment", "rf2_bucketed_tuned"]
@@ -46,7 +48,8 @@ def medians(files, key):
     acc = defaultdict(list)
     for f in files:
         for r in csv.DictReader(f.open()):
-            assert r["gpu"] == "NVIDIA A100 80GB PCIe" and r["median_us"] not in ("", "nan"), (f, r)
+            # RF_ANY_GPU=1 (set by reproduce/ on other GPUs) accepts rows from any GPU
+            assert (r["gpu"] == "NVIDIA A100 80GB PCIe" or os.environ.get("RF_ANY_GPU") == "1") and r["median_us"] not in ("", "nan"), (f, r)
             acc[key(r)].append(float(r["median_us"]))
     return {k: statistics.median(v) for k, v in acc.items()}
 
@@ -186,8 +189,8 @@ def main() -> None:
           "prepare:<impl> = the impl's prepare() call; sort/rangeplan = host-side scheduling the sorted path needs.",
           ["r_max", "item", "phase", "median us", "max us", "batches"], body, parts)
 
-    (HERE / "TABLES.md").write_text("# Single-adapter rerun tables (built by build_single.py)\n\n" + "\n".join(parts))
-    print("wrote", HERE / "TABLES.md", "shape r_max:", rmaxes)
+    (OUT / "TABLES.md").write_text("# Single-adapter rerun tables (built by build_single.py)\n\n" + "\n".join(parts))
+    print("wrote", OUT / "TABLES.md", "shape r_max:", rmaxes)
 
 
 if __name__ == "__main__":

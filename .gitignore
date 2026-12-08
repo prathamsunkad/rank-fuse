@@ -224,3 +224,6 @@ results/slurm-*.out
 *.ncu-rep
 *.nsys-rep
 third_party/*/build/
+
+# reproduce/ outputs
+reproduce/out/

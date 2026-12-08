@@ -1,0 +1,24 @@
+# Quick version of results/a100_2026-11-29_single_final/scripts/configs/single_shapes_r{64,128,256}.yaml
+# (reproduce/kernels_single.sh quick): 4 of the 8 Qwen2.5-7B / Llama-3.1-8B projections, 4 batch sizes,
+# 3 rank mixes, one seed, fewer repetitions. Same kernels, baselines and timing method as the paper.
+name: single_quick
+impls: [rf1_fused, rf2_ranges, rf2_index, b1_padded, b3_vllm, b4_slora_copies]
+timing: graph
+mode: add
+warmup: 5
+reps: 10
+graph_replays: 20
+flush_l2: true
+shapes:
+  q7_o: [3584, 3584]
+  gate_up7: [3584, 18944]
+  l8_q_o: [4096, 4096]
+  l8_down: [14336, 4096]
+batches: [[1, 1], [32, 1], [256, 1], [16, 128]]
+grid:
+  r_max: [64, 128, 256]
+  tiers: pow2
+  dist: [uniform, skew_low, all_max]
+  request_order: [random, sorted]
+  dtype: fp16
+  seed: 0

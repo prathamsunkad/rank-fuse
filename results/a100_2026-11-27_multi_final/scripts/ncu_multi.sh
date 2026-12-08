@@ -7,7 +7,7 @@
 set -euo pipefail
 module load cuda >/dev/null 2>&1 || true
 RMAX=$1; shift
-OUTDIR=results/a100_2026-11-27_multi_final/source/ncu
+OUTDIR=${NCU_OUT:-results/a100_2026-11-27_multi_final/source/ncu}   # reproduce/kernels_multi.sh sets NCU_OUT
 mkdir -p "$OUTDIR"
 NAME=$(IFS=-; echo "$*")-r$RMAX
 REP="$OUTDIR/$NAME"

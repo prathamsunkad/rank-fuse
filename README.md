@@ -39,6 +39,10 @@ pip install -e ".[analysis,dev]"     # this package, matplotlib, pytest
 # exact versions, if needed:  pip install -r requirements-lock.txt
 ```
 
+Alternatives: `conda env create -f environment.yml`, or the container in [`Dockerfile`](Dockerfile)
+(`docker build -t rankfuse . && docker run --gpus all -it rankfuse`). The quality-vs-rank study uses
+its own environment (`scripts/quality/requirements-quality.txt`).
+
 The package also installs a vLLM plugin entry point (`vllm.general_plugins`); it does nothing
 unless `RANKFUSE_VLLM=1` is set.
 
@@ -63,6 +67,12 @@ an H100).
 ---
 
 ## 4. Reproducing the report's results
+
+**Start with [`reproduce/`](reproduce/README.md):** one script per main result, each with a `quick`
+mode (a reduced grid that shows the trend, minutes) and a `full` mode (the exact paper configuration,
+hours), e.g. `bash reproduce/kernels_multi.sh quick`; `bash reproduce/run_all.sh quick` runs them all.
+Its README maps every script to the figure or table it reproduces. The rest of this section
+describes the underlying commands.
 
 Every kernel number is GPU time from **CUDA-graph replay** (each call captured once, replayed 20
 times per repetition, L2 cache flushed before each repetition, median over repetitions and over
