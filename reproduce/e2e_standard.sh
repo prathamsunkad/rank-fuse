@@ -3,7 +3,7 @@
 # from {8,16,32,64}; power-law popularity; Poisson load): stock vLLM multi-LoRA vs RankFuse with paging
 # (rf1_ma and rf2_ma_splitk).
 # Paper: results/e2e_multi_standard_2026-11-30 (TABLES.md).
-#   quick  ~30 min: the smoke row (Qwen2.5-0.5B, 100 adapters, short runs)
+#   quick  ~20 min (tested on an A40 48GB): the smoke row (Qwen2.5-0.5B, 100 adapters, short runs)
 #   full   ~12 h: the headline rows, Qwen2.5-7B, 500 adapters, Zipf 1, 3 trace seeds
 #          (the paper's headline ran on an A100-40GB; on an H100 expect higher absolute numbers)
 # Needs vLLM 0.32 and Hugging Face access to the Qwen2.5 Instruct models.

@@ -9,7 +9,7 @@ One script per main result. Every script takes a mode:
 
 ```bash
 bash reproduce/kernels_single.sh quick      # or: full
-bash reproduce/run_all.sh quick             # every script except quality.sh, about 4 h on one GPU
+bash reproduce/run_all.sh quick             # every script except quality.sh, about 1.5-2 h on one GPU
 ```
 
 Output goes to `reproduce/out/<script>-<mode>/` (set `RF_REPRO_OUT` to put it elsewhere): the raw
@@ -19,15 +19,19 @@ measurements in `raw/`, the tables (`SUMMARY.md`, `TABLES.md`, ...), the commit 
 
 | Report figure / table | Claim | Script | quick | full | GPU used for the paper | Committed result to compare with |
 |---|---|---|---|---|---|---|
-| Single-adapter kernel speedups | Per-token rank skipping (`rf2_ranges`, `rf2_index`) beats padding (B1), vLLM's kernels (B3) and S-LoRA's kernel (B4) on Qwen2.5-7B / Llama-3.1-8B projections, r_max 64-256 | `kernels_single.sh` | ~20 min | ~7 h | A100 80GB PCIe | `results/a100_2026-11-29_single_final/TABLES.md` (T2, T4) |
-| Multi-adapter kernel speedups; DRAM bytes | `rf1_ma` / `rf2_ma_splitk` beat B1 / B3 / B4, and the gap grows with the number of adapters; RankFuse reads about the ideal number of bytes, vLLM's kernels 3.5-6x | `kernels_multi.sh` | ~30 min | ~7 h | A100 80GB PCIe | `results/a100_2026-11-27_multi_final/ALL_TABLES.md` |
-| Standard multi-LoRA kernels | With one fixed rank per adapter (S-LoRA / Punica setting) RankFuse still beats the best baseline, most with mixed-rank pools | `kernels_standard.sh` | ~15 min | ~4 h | A100 80GB PCIe | `results/a100_2026-11-29_multi_standard/STANDARD.md` (S1) |
-| Mixed batching | With prefill and decode in one step, RankFuse is never slower than vLLM's kernels, single and multi-adapter | `mixed_batching.sh` | ~20 min | ~9 h | A100 80GB PCIe | `results/a100_2026-11-23_mixed/SUMMARY.md` |
-| Prefix paging: time to serve, overlap, simulation | A rank-r request is servable after ceil(r/16) pages, much sooner than the whole adapter; page copies barely slow compute; prefix paging has the best hit rate | `paging.sh` | ~15 min | ~1 h GPU + 10 min CPU | A100 80GB PCIe | `results/a100_2026-11-23_paging/tables/` |
-| End-to-end, single adapter | vLLM + RankFuse serves more requests at lower latency than stock vLLM for mixed per-request ranks (0.5B, 7B) | `e2e_single.sh` | ~40 min | ~8 h | H100 (7B), H200 (0.5B) | `results/e2e_2026-11-29_icml/headline.md` |
-| End-to-end, multi-adapter with prefix paging | With many Matryoshka adapters and the same adapter memory, RankFuse with paging gets several times stock vLLM's goodput (7B, 64 adapters) | `e2e_multi_paging.sh` | ~45 min | ~12 h | H100 | `results/vllm_multi_e2e_2026-11-29/TABLES.md` |
-| End-to-end, standard multi-LoRA | With 500 fixed-rank adapters (S-LoRA setting), RankFuse with paging serves about 3x stock vLLM's throughput | `e2e_standard.sh` | ~30 min | ~12 h | A100-40GB | `results/e2e_multi_standard_2026-11-30/TABLES.md` |
+| Single-adapter kernel speedups | Per-token rank skipping (`rf2_ranges`, `rf2_index`) beats padding (B1), vLLM's kernels (B3) and S-LoRA's kernel (B4) on Qwen2.5-7B / Llama-3.1-8B projections, r_max 64-256 | `kernels_single.sh` | ~6 min | ~7 h | A100 80GB PCIe | `results/a100_2026-11-29_single_final/TABLES.md` (T2, T4) |
+| Multi-adapter kernel speedups; DRAM bytes | `rf1_ma` / `rf2_ma_splitk` beat B1 / B3 / B4, and the gap grows with the number of adapters; RankFuse reads about the ideal number of bytes, vLLM's kernels 3.5-6x | `kernels_multi.sh` | ~5 min | ~7 h | A100 80GB PCIe | `results/a100_2026-11-27_multi_final/ALL_TABLES.md` |
+| Standard multi-LoRA kernels | With one fixed rank per adapter (S-LoRA / Punica setting) RankFuse still beats the best baseline, most with mixed-rank pools | `kernels_standard.sh` | ~5 min | ~4 h | A100 80GB PCIe | `results/a100_2026-11-29_multi_standard/STANDARD.md` (S1) |
+| Mixed batching | With prefill and decode in one step, RankFuse is never slower than vLLM's kernels, single and multi-adapter | `mixed_batching.sh` | ~10 min | ~9 h | A100 80GB PCIe | `results/a100_2026-11-23_mixed/SUMMARY.md` |
+| Prefix paging: time to serve, overlap, simulation | A rank-r request is servable after ceil(r/16) pages, much sooner than the whole adapter; page copies barely slow compute; prefix paging has the best hit rate | `paging.sh` | ~2 min | ~1 h GPU + 10 min CPU | A100 80GB PCIe | `results/a100_2026-11-23_paging/tables/` |
+| End-to-end, single adapter | vLLM + RankFuse serves more requests at lower latency than stock vLLM for mixed per-request ranks (0.5B, 7B) | `e2e_single.sh` | ~20 min | ~8 h | H100 (7B), H200 (0.5B) | `results/e2e_2026-11-29_icml/headline.md` |
+| End-to-end, multi-adapter with prefix paging | With many Matryoshka adapters and the same adapter memory, RankFuse with paging gets several times stock vLLM's goodput (7B, 64 adapters) | `e2e_multi_paging.sh` | ~25 min | ~12 h | H100 | `results/vllm_multi_e2e_2026-11-29/TABLES.md` |
+| End-to-end, standard multi-LoRA | With 500 fixed-rank adapters (S-LoRA setting), RankFuse with paging serves about 3x stock vLLM's throughput | `e2e_standard.sh` | ~20 min | ~12 h | A100-40GB | `results/e2e_multi_standard_2026-11-30/TABLES.md` |
 | Accuracy vs rank | One adapter trained with the nested loss matches separately trained adapters at each rank | `quality.sh` (own environment) | ~1 h | ~20 GPU-h (pipeline in `scripts/quality/`) | L40S / H100 | quality results folder |
+
+Quick times were measured on 8 Dec 2026 (kernel scripts on an A100 80GB PCIe or H100; e2e_single on an L40S 48GB,
+e2e_standard on an A40 48GB, e2e_multi_paging on an H100), including the first vLLM start of each system; add a
+few minutes on a cold cache for downloading the models and writing the synthetic adapters.
 
 The "Report figure / table" column names each result by what it shows; the report's figure numbers
 map onto these rows in the same order.

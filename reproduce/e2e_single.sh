@@ -4,7 +4,7 @@
 # r_max), plus the no-adapter base model as the ceiling. Open-loop Poisson load, rates up to saturation;
 # throughput, goodput, TTFT / TPOT percentiles.
 # Paper: results/e2e_2026-11-29_icml (headline.md).
-#   quick  ~40 min on one H100 / H200 / A100: Qwen2.5-0.5B, one trace seed, a short rate grid
+#   quick  ~20 min on one GPU with 48 GB or more (tested on an L40S): Qwen2.5-0.5B, one trace seed, a short rate grid
 #   full   ~4 h per model on an H100 / H200: Qwen2.5-0.5B and 7B, 3 trace seeds, the dense rate grid
 # Needs vLLM 0.32 and Hugging Face access to the Qwen2.5 Instruct models.
 source "$(dirname "$0")/common.sh"

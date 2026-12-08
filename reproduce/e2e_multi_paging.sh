@@ -4,7 +4,7 @@
 # (multi-adapter kernels rf1_ma / rf2_ma_splitk; with prefix paging, the page pool the same size as stock's
 # slot memory or smaller). Zipf adapter popularity, Poisson load up to saturation.
 # Paper: results/vllm_multi_e2e_2026-11-29 (TABLES.md, fig_goodput_headline.png).
-#   quick  ~45 min on one H100 / H200: the smoke rows (Qwen2.5-0.5B with 16 adapters, short runs)
+#   quick  ~25 min on one H100 / H200: the smoke rows (Qwen2.5-0.5B with 16 adapters, short runs)
 #   full   ~12 h on an H100: the headline rows, Qwen2.5-7B, r_max 128, 64 adapters, 3 trace seeds
 #          (q7_R128_N64*.plan); add more rows from results/vllm_multi_e2e_2026-11-29/plans/ as needed
 # Needs vLLM 0.32 and Hugging Face access to the Qwen2.5 Instruct models.

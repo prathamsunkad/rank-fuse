@@ -19,7 +19,9 @@ def cap(pts, slo, thr=0.9):
 def gp(pts, slo):
     return max(r["slo"][slo]["goodput"] for rt, r in pts.items() if not math.isinf(rt))
 def ms(v):
-    return f"{st.mean(v):.1f} ± {st.stdev(v):.1f}" if len(v) > 1 else f"{v[0]:.1f}"
+    if not v:
+        return "n/a"  # no run at this light-load rate (reproduce/ quick mode uses a short rate grid)
+    return f"{st.mean(v):.1f} Â± {st.stdev(v):.1f}" if len(v) > 1 else f"{v[0]:.1f}"
 def table(g, traces, light):
     systems = sorted({s for s, _ in g}, key=lambda s: ["base","rankfuse-skip","rankfuse","stock-full","stock-pad","stock-r8","stock-r64"].index(s))
     print(f"| system | max req/s (rate inf) | " + " | ".join(f"max goodput {s} | cap@90% {s}" for s in SLOS) + f" | TPOT p50 ms @ {light} | TTFT p50 ms @ {light} |")
